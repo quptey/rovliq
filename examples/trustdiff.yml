@@ -1,0 +1,30 @@
+# Copy to .trustdiff.yml in your repository root.
+# In diff / pull-request mode this file is ALWAYS read from the base branch,
+# so a pull request cannot relax its own policy. Changing it is reported (TD040).
+version: 1
+
+# Fail the check at this severity or above: critical | high | medium | low | info | never
+failOn: high
+
+# Endpoint overrides (ANTHROPIC_BASE_URL, HTTPS_PROXY, …) to these hosts are expected.
+# Bare hostnames only; "*.example.com" matches subdomains.
+allowHosts:
+  - llm-gateway.internal.example.com
+  - "*.corp.example.com"
+
+# Per-rule settings. Disabling or downgrading a rule is shown as a warning in every report.
+rules:
+  TD013: # Remote MCP server
+    severity: medium
+  TD032: # Skill bundles an executable script
+    enabled: false
+
+# Reviewed exceptions. Each entry needs a rule or a fingerprint, and a reason.
+# Expired entries stop applying and are reported.
+allowlist:
+  - rule: TD010
+    path: .mcp.json
+    reason: Local MCP servers are reviewed via CODEOWNERS
+    expires: 2027-06-30
+  - fingerprint: dcfd2ac1e696d63b # from the report
+    reason: prettier PostToolUse hook, reviewed by @security-team

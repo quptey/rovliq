@@ -1,0 +1,18 @@
+# Safe change: a team adds an allowed test command and reorders settings
+# $ trustdiff diff --base main   (exit code 0)
+
+trustdiff 0.2.0 — AI agent security report
+Comparing main (merge-base <sha>) → working tree
+Policy: built-in defaults (read from the base revision)
+
+Agent config files: 2 inspected, 2 changed
+  ~ .claude/settings.json  [claude-settings]
+  ~ AGENTS.md  [instructions]
+
+CRITICAL 0  HIGH 0  MEDIUM 0  LOW 0
+
+No new risky agent behaviour introduced. ✓
+
+New findings: none
+
+Result: PASSED (nothing at or above high)

@@ -2,38 +2,48 @@
 import { realpathSync, writeFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";
 import { resolve } from "node:path";
-import { parseConfig, isSeverity, CONFIG_FILE } from "./config.js";
-import { diff, exceedsThreshold, scan } from "./engine.js";
-import { FORMATS, RULE_NAMES, markdownDiff, markdownScan, sarif, textDiff, textScan, type Format } from "./report.js";
-import { GitRefSource, WorkTreeSource, git, isSafeRef } from "./sources.js";
-import type { FileSource, Severity } from "./types.js";
+import { ConfigError, isSeverity, loadConfigFrom } from "./config.js";
+import { diff, scan } from "./engine.js";
+import { FORMATS, failed, markdownDiff, markdownScan, sarif, textDiff, textScan, type Format } from "./report.js";
+import { RULES } from "./rules.js";
+import { GitRefSource, GitWorkTreeSource, WorkTreeSource, git, isSafeRef } from "./sources.js";
+import type { FileSource, Severity, TrustdiffConfig } from "./types.js";
 import { VERSION } from "./version.js";
 
 const HELP = `trustdiff ${VERSION}
-See what a pull request lets AI coding agents execute.
+Shows what a change lets AI coding agents execute or trust.
 
 Usage:
-  trustdiff diff [--base <ref>] [--head <ref>] [options]   Only findings introduced by a change
-  trustdiff scan [path] [options]                          Everything risky in a tree
-  trustdiff rules                                          List rules
+  trustdiff scan [path] [options]             Everything risky in the agent config of a directory
+  trustdiff scan --base <ref> [options]       Only what changed since <ref> (same as "diff")
+  trustdiff diff [--base <ref>] [options]     Only findings introduced by a change
+  trustdiff rules [--format json]             List rules
+  trustdiff explain <rule-id>                 Explain one rule
 
 Diff options:
-  --base <ref>        Base revision (default: origin/$GITHUB_BASE_REF, origin/main, main)
-  --head <ref>        Head revision (default: the working tree)
+  --base <ref>        Base revision. Default: origin/$GITHUB_BASE_REF, then origin/main, main,
+                      origin/master, master. Use --base HEAD for uncommitted changes.
+  --head <ref>        Head revision (default: the working tree, git-ignored files excluded)
   --repo <path>       Git repository (default: current directory)
   --no-merge-base     Compare against the base tip instead of the merge-base
 
 Common options:
   --format <f>        ${FORMATS.join(" | ")} (default: text)
   --output <file>     Write the main report to a file instead of stdout
-  --sarif <file>      Also write SARIF 2.1.0 (for GitHub code scanning)
-  --markdown <file>   Also write a Markdown summary (for PR comments / job summary)
-  --fail-on <sev>     critical | high | medium | low | info | never (default: from ${CONFIG_FILE} or high)
-  --no-color          Disable ANSI colours
+  --sarif <file>      Also write SARIF 2.1.0 (GitHub code scanning)
+  --markdown <file>   Also write a Markdown report (PR comment / job summary)
+  --json <file>       Also write the JSON report
+  --config <file>     Policy file, relative to the repository root
+                      (default: .trustdiff.yml, .trustdiff.yaml or .trustdiff.json).
+                      In diff mode it is always read from the BASE revision.
+  --fail-on <sev>     critical | high | medium | low | info | never (default: policy, else high)
+  --strict            Fail on any finding of severity low or above (same as --fail-on low)
+  --no-color          Disable ANSI colours (also NO_COLOR=1)
   -h, --help          Show help
   -v, --version       Show version
 
-Exit codes: 0 = ok, 1 = findings at or above --fail-on, 2 = usage or runtime error.
+Exit codes: 0 = passed, 1 = findings at or above the fail-on threshold, 2 = usage or runtime error.
+trustdiff never executes, installs or downloads anything it analyses, and sends no data anywhere.
 `;
 
 interface Args {
@@ -42,8 +52,10 @@ interface Args {
   flags: Map<string, string | true>;
 }
 
-const VALUE_FLAGS = new Set(["--base", "--head", "--repo", "--format", "--output", "--sarif", "--markdown", "--fail-on"]);
-const BOOL_FLAGS = new Set(["--no-merge-base", "--no-color", "--help", "-h", "--version", "-v"]);
+const VALUE_FLAGS = new Set(["--base", "--head", "--repo", "--format", "--output", "--sarif", "--markdown", "--json", "--fail-on", "--config"]);
+const BOOL_FLAGS = new Set(["--no-merge-base", "--no-color", "--strict", "--help", "-h", "--version", "-v"]);
+
+export class UsageError extends Error {}
 
 export function parseArgs(argv: string[]): Args {
   const flags = new Map<string, string | true>();
@@ -51,31 +63,37 @@ export function parseArgs(argv: string[]): Args {
   for (let i = 0; i < argv.length; i++) {
     let a = argv[i];
     let inline: string | undefined;
+    if (a === "--") {
+      positional.push(...argv.slice(i + 1));
+      break;
+    }
     if (a.startsWith("--") && a.includes("=")) {
       inline = a.slice(a.indexOf("=") + 1);
       a = a.slice(0, a.indexOf("="));
     }
     if (VALUE_FLAGS.has(a)) {
       const v = inline ?? argv[++i];
-      if (v === undefined || (inline === undefined && v.startsWith("--"))) throw new UsageError(`${a} needs a value`);
+      if (v === undefined || v === "" || (inline === undefined && v.startsWith("-"))) throw new UsageError(`${a} needs a value`);
       flags.set(a, v);
-    } else if (BOOL_FLAGS.has(a)) flags.set(a, true);
-    else if (a.startsWith("-")) throw new UsageError(`unknown option ${a}`);
+    } else if (BOOL_FLAGS.has(a)) {
+      if (inline !== undefined) throw new UsageError(`${a} does not take a value`);
+      flags.set(a, true);
+    } else if (a.startsWith("-")) throw new UsageError(`unknown option ${a}`);
     else positional.push(a);
   }
   const cmd = positional.shift() ?? "";
   return { cmd, positional, flags };
 }
 
-class UsageError extends Error {}
-
 function str(args: Args, k: string): string | undefined {
   const v = args.flags.get(k);
   return typeof v === "string" ? v : undefined;
 }
 
-function resolveFailOn(args: Args, fromConfig: Severity): Severity | "never" {
+function resolveFailOn(args: Args, fromConfig: TrustdiffConfig["failOn"]): Severity | "never" {
   const v = str(args, "--fail-on");
+  if (v !== undefined && args.flags.has("--strict")) throw new UsageError("use either --strict or --fail-on, not both");
+  if (args.flags.has("--strict")) return "low";
   if (v === undefined) return fromConfig;
   if (v === "never" || isSeverity(v)) return v;
   throw new UsageError(`--fail-on must be critical|high|medium|low|info|never`);
@@ -102,12 +120,34 @@ function defaultBase(repo: string): string {
   if (gh && isSafeRef(gh)) candidates.push(`origin/${gh}`, gh);
   candidates.push("origin/main", "main", "origin/master", "master");
   for (const c of candidates) if (refExists(repo, c)) return c;
-  throw new UsageError("could not find a base revision; pass --base <ref>");
+  throw new UsageError("could not find a base revision (tried " + candidates.join(", ") + "); pass --base <ref>");
 }
 
-function emitOutput(text: string, file: string | undefined): void {
-  if (file) writeFileSync(file, text.endsWith("\n") ? text : text + "\n");
-  else process.stdout.write(text.endsWith("\n") ? text : text + "\n");
+function write(text: string, file: string | undefined): void {
+  const t = text.endsWith("\n") ? text : text + "\n";
+  if (file) writeFileSync(file, t);
+  else process.stdout.write(t);
+}
+
+function rulesList(format: Format): string {
+  if (format === "json") return JSON.stringify(Object.values(RULES), null, 2);
+  return Object.values(RULES)
+    .map((r) => `${r.id}  ${r.severity.padEnd(8)} ${r.category.padEnd(18)} ${r.name}${r.diffOnly ? " (diff only)" : ""}`)
+    .join("\n");
+}
+
+function explain(id: string): string {
+  const r = RULES[id.toUpperCase()];
+  if (!r) throw new UsageError(`unknown rule ${id}; run "trustdiff rules"`);
+  return [
+    `${r.id}: ${r.name}`,
+    `Category: ${r.category}   Default severity: ${r.severity}${r.diffOnly ? "   (diff mode only)" : ""}`,
+    "",
+    r.description,
+    "",
+    `Fix: ${r.remediation}`,
+    `Docs: https://github.com/quptey/trustdiff/blob/main/docs/rules.md#${r.id.toLowerCase()}`,
+  ].join("\n");
 }
 
 export function run(argv: string[]): number {
@@ -115,7 +155,7 @@ export function run(argv: string[]): number {
   try {
     args = parseArgs(argv);
   } catch (e) {
-    process.stderr.write(`trustdiff: ${(e as Error).message}\n\n${HELP}`);
+    process.stderr.write(`trustdiff: ${(e as Error).message}\n\nRun "trustdiff --help" for usage.\n`);
     return 2;
   }
   if (args.flags.has("--version") || args.flags.has("-v")) {
@@ -130,35 +170,44 @@ export function run(argv: string[]): number {
 
   try {
     if (args.cmd === "rules") {
-      for (const [id, name] of Object.entries(RULE_NAMES)) process.stdout.write(`${id}  ${name}\n`);
+      write(rulesList(resolveFormat(args)), str(args, "--output"));
+      return 0;
+    }
+    if (args.cmd === "explain") {
+      if (!args.positional[0]) throw new UsageError("explain needs a rule id, e.g. trustdiff explain TD001");
+      write(explain(args.positional[0]), undefined);
       return 0;
     }
 
-    if (args.cmd === "scan") {
+    const isDiff = args.cmd === "diff" || (args.cmd === "scan" && (args.flags.has("--base") || args.flags.has("--head")));
+    if (args.cmd === "scan" && !isDiff) {
+      for (const f of ["--repo", "--no-merge-base"]) if (args.flags.has(f)) throw new UsageError(`${f} only applies to diffs (use --base)`);
+      if (args.positional.length > 1) throw new UsageError("scan takes at most one path");
       const root = resolve(args.positional[0] ?? ".");
       const source = new WorkTreeSource(root);
-      const config = parseConfig(source.read(CONFIG_FILE));
+      const config = loadConfigFrom(source, str(args, "--config"));
       const failOn = resolveFailOn(args, config.failOn);
       const format = resolveFormat(args);
       const result = scan(source, config);
-      const main =
-        format === "json" ? JSON.stringify(result, null, 2) : format === "sarif" ? sarif(result.findings) : format === "markdown" ? markdownScan(result) : textScan(result, color);
-      emitOutput(main, str(args, "--output"));
-      const sf = str(args, "--sarif");
-      if (sf) writeFileSync(sf, sarif(result.findings) + "\n");
-      const mf = str(args, "--markdown");
-      if (mf) writeFileSync(mf, markdownScan(result) + "\n");
-      return failOn !== "never" && exceedsThreshold(result.findings, failOn) ? 1 : 0;
+      const opts = { color, failOn, policyOrigin: "scanned directory" };
+      const main = format === "json" ? JSON.stringify(result, null, 2) : format === "sarif" ? sarif(result.findings) : format === "markdown" ? markdownScan(result, opts) : textScan(result, opts);
+      write(main, str(args, "--output"));
+      writeExtras(args, () => sarif(result.findings), () => markdownScan(result, { ...opts, color: false }), () => JSON.stringify(result, null, 2));
+      return failed(result.findings, failOn) ? 1 : 0;
     }
 
-    if (args.cmd === "diff") {
-      const repo = resolve(str(args, "--repo") ?? ".");
-      git(repo, ["rev-parse", "--git-dir"]);
+    if (isDiff) {
+      if (args.cmd === "scan" && args.positional.length) throw new UsageError("scan --base compares git revisions; use --repo <path> instead of a path");
+      if (args.cmd === "diff" && args.positional.length) throw new UsageError(`unexpected argument ${args.positional[0]}`);
+      const requested = resolve(str(args, "--repo") ?? ".");
+      const repo = git(requested, ["rev-parse", "--show-toplevel"]).trim() || requested;
       const baseName = str(args, "--base") ?? defaultBase(repo);
-      let baseRef = baseName;
-      let baseLabel = baseName;
       const headRef = str(args, "--head");
       for (const r of [baseName, headRef]) if (r !== undefined && !isSafeRef(r)) throw new UsageError(`unsafe revision: ${r}`);
+      if (!refExists(repo, baseName)) throw new UsageError(`base revision not found: ${baseName}${process.env.GITHUB_ACTIONS ? " (is actions/checkout using fetch-depth: 0?)" : ""}`);
+      if (headRef && !refExists(repo, headRef)) throw new UsageError(`head revision not found: ${headRef}`);
+      let baseRef = baseName;
+      let baseLabel = baseName;
       if (!args.flags.has("--no-merge-base")) {
         try {
           const mb = git(repo, ["merge-base", baseRef, headRef ?? "HEAD"]).trim();
@@ -167,29 +216,23 @@ export function run(argv: string[]): number {
             baseLabel = `${baseName} (merge-base ${mb.slice(0, 7)})`;
           }
         } catch {
-          process.stderr.write(`trustdiff: warning: no merge-base between ${baseRef} and ${headRef ?? "HEAD"} (shallow clone?); comparing against ${baseRef} directly.\n`);
+          process.stderr.write(
+            `trustdiff: warning: no merge-base between ${baseRef} and ${headRef ?? "HEAD"} (shallow clone? use fetch-depth: 0); comparing against ${baseRef} directly.\n`,
+          );
         }
       }
       const base: FileSource = new GitRefSource(repo, baseRef, baseLabel);
-      const head: FileSource = headRef ? new GitRefSource(repo, headRef) : new WorkTreeSource(repo);
-      const config = parseConfig(base.read(CONFIG_FILE));
+      const head: FileSource = headRef ? new GitRefSource(repo, headRef) : new GitWorkTreeSource(repo);
+      // Security: the policy always comes from the base revision.
+      const config = loadConfigFrom(base, str(args, "--config"));
       const failOn = resolveFailOn(args, config.failOn);
       const format = resolveFormat(args);
       const result = diff(base, head, config);
-      const main =
-        format === "json"
-          ? JSON.stringify(result, null, 2)
-          : format === "sarif"
-            ? sarif(result.introduced)
-            : format === "markdown"
-              ? markdownDiff(result)
-              : textDiff(result, color);
-      emitOutput(main, str(args, "--output"));
-      const sf = str(args, "--sarif");
-      if (sf) writeFileSync(sf, sarif(result.introduced) + "\n");
-      const mf = str(args, "--markdown");
-      if (mf) writeFileSync(mf, markdownDiff(result) + "\n");
-      return failOn !== "never" && exceedsThreshold(result.introduced, failOn) ? 1 : 0;
+      const opts = { color, failOn, policyOrigin: "read from the base revision" };
+      const main = format === "json" ? JSON.stringify(result, null, 2) : format === "sarif" ? sarif(result.introduced) : format === "markdown" ? markdownDiff(result, opts) : textDiff(result, opts);
+      write(main, str(args, "--output"));
+      writeExtras(args, () => sarif(result.introduced), () => markdownDiff(result, { ...opts, color: false }), () => JSON.stringify(result, null, 2));
+      return failed(result.introduced, failOn) ? 1 : 0;
     }
 
     throw new UsageError(`unknown command "${args.cmd}"`);
@@ -198,10 +241,23 @@ export function run(argv: string[]): number {
       process.stderr.write(`trustdiff: ${e.message}\n\nRun "trustdiff --help" for usage.\n`);
       return 2;
     }
+    if (e instanceof ConfigError) {
+      process.stderr.write(`trustdiff: invalid policy: ${e.message}\n`);
+      return 2;
+    }
     const err = e as Error & { stderr?: string };
     process.stderr.write(`trustdiff: error: ${err.stderr?.toString().trim() || err.message}\n`);
     return 2;
   }
+}
+
+function writeExtras(args: Args, sarifFn: () => string, mdFn: () => string, jsonFn: () => string): void {
+  const sf = str(args, "--sarif");
+  if (sf) writeFileSync(sf, sarifFn() + "\n");
+  const mf = str(args, "--markdown");
+  if (mf) writeFileSync(mf, mdFn() + "\n");
+  const jf = str(args, "--json");
+  if (jf) writeFileSync(jf, jsonFn() + "\n");
 }
 
 const isMain = (() => {

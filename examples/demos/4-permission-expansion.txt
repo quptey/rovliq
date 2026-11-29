@@ -1,0 +1,45 @@
+# Permission expansion: broader allow rules, a removed deny rule, auto-approved MCP servers
+# $ trustdiff diff --base main   (exit code 1)
+
+trustdiff 0.2.0 — AI agent security report
+Comparing main (merge-base <sha>) → working tree
+Policy: built-in defaults (read from the base revision)
+
+Agent config files: 1 inspected, 1 changed
+  ~ .claude/settings.json  [claude-settings]
+
+CRITICAL 0  HIGH 3  MEDIUM 1  LOW 0
+
+What this change lets AI agents do or trust:
+
+HIGH     TD007  .claude/settings.json:5 (new)
+  Claude Code permissions.allow contains Bash(curl:*)
+  Why it matters: This rule auto-approves a command that can run arbitrary code or reach the network for every developer who opens the project.
+  Evidence: Bash(curl:*)
+  Fix: Narrow the rule to the exact command (e.g. Bash(npm test:*)) or domain (WebFetch(domain:docs.example.com)).
+  fingerprint: d6d0b7900857483d
+
+HIGH     TD005  .claude/settings.json:12 (new)
+  Claude Code settings auto-approve every MCP server in .mcp.json
+  Why it matters: enableAllProjectMcpServers skips the per-server consent prompt, so any server a contributor adds to .mcp.json starts automatically (cf. CVE-2025-59536).
+  Evidence: enableAllProjectMcpServers: true
+  Fix: Remove the auto-approval and let each developer approve servers individually.
+  fingerprint: c2b5143bac85495a
+
+HIGH     TD009  .claude/settings.json (new)
+  Claude Code deny rule removed: Bash(curl:*)
+  Why it matters: The agent was blocked from Bash(curl:*) in the base revision and no longer is. Unless another rule covers it, the action now only needs approval, or none if an allow rule matches.
+  Evidence: permissions.deny: -Bash(curl:*)
+  Fix: Confirm the restriction is no longer needed; otherwise restore it.
+  fingerprint: 190f8e8a9344a273
+
+MEDIUM   TD007  .claude/settings.json:6 (new)
+  Claude Code permissions.allow contains WebFetch
+  Why it matters: This rule auto-approves fetching any URL, an easy exfiltration channel for prompt-injected agents for every developer who opens the project.
+  Evidence: WebFetch
+  Fix: Narrow the rule to the exact command (e.g. Bash(npm test:*)) or domain (WebFetch(domain:docs.example.com)).
+  fingerprint: b115a6f61408995a
+
+New findings: 3 high, 1 medium
+
+Result: FAILED (findings at or above high)

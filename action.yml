@@ -1,99 +1,174 @@
 name: "trustdiff"
-description: "See what a pull request lets AI coding agents execute: hooks, MCP servers, endpoint overrides, auto-approvals, hidden instructions."
-author: "trustdiff contributors"
+description: "Shows what a pull request lets AI coding agents execute or trust: hooks, MCP servers, permissions, endpoints, hidden instructions."
+author: "quptey"
 branding:
   icon: "shield"
   color: "orange"
 
+# Security model (see docs/security-model.md):
+# - trustdiff only reads files. It never runs hooks, MCP servers, scripts or package managers from the repository.
+# - The policy is read from the base revision, so a pull request cannot relax its own checks.
+# - Inputs reach scripts through environment variables only (no ${{ }} interpolation inside run blocks).
+# - No third-party actions are used inside this action.
+
 inputs:
   base:
-    description: "Base revision to compare against. Defaults to origin/<PR base branch>."
+    description: "Base revision to compare against. Default: the pull request base commit; for push events the previous commit; otherwise a full scan."
     required: false
     default: ""
   fail-on:
-    description: "Fail the check at this severity or above: critical | high | medium | low | info | never. Defaults to failOn in the base branch .trustdiff.json, or high."
+    description: "Fail the check at this severity or above: critical | high | medium | low | info | never. Default: failOn from the base-branch policy, else high."
     required: false
     default: ""
   comment:
-    description: "Post / update a single PR comment with the findings (needs pull-requests: write)."
+    description: "Post / update a single PR comment (needs pull-requests: write). Skipped automatically for pull requests from forks."
+    required: false
+    default: "true"
+  sarif:
+    description: "Write a SARIF report (upload it with github/codeql-action/upload-sarif)."
     required: false
     default: "true"
   sarif-file:
-    description: "Where to write the SARIF report (upload it with github/codeql-action/upload-sarif)."
+    description: "Path of the SARIF report."
     required: false
     default: "trustdiff.sarif"
+  config:
+    description: "Policy file relative to the repository root (default: .trustdiff.yml / .trustdiff.yaml / .trustdiff.json). Always read from the base revision in diff mode."
+    required: false
+    default: ""
+  annotations:
+    description: "Emit inline workflow annotations for findings."
+    required: false
+    default: "true"
   working-directory:
     description: "Repository directory."
     required: false
     default: "."
+  github-token:
+    description: "Token used for the PR comment."
+    required: false
+    default: ${{ github.token }}
 
 outputs:
   exit-code:
-    description: "0 = clean, 1 = findings at or above fail-on, 2 = error"
+    description: "0 = passed, 1 = findings at or above fail-on, 2 = error"
     value: ${{ steps.run.outputs.exit-code }}
+  findings:
+    description: "Number of (new) findings"
+    value: ${{ steps.annotate.outputs.findings }}
   sarif-file:
-    description: "Path of the SARIF report"
-    value: ${{ inputs.sarif-file }}
+    description: "Path of the SARIF report (empty when sarif is false)"
+    value: ${{ steps.run.outputs.sarif-file }}
+  json-file:
+    description: "Path of the JSON report"
+    value: ${{ steps.run.outputs.json-file }}
+  markdown-file:
+    description: "Path of the Markdown report"
+    value: ${{ steps.run.outputs.markdown-file }}
 
 runs:
   using: "composite"
   steps:
-    - name: Fetch base branch
+    - name: Resolve base revision
+      id: base
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
         INPUT_BASE: ${{ inputs.base }}
+        EVENT_NAME: ${{ github.event_name }}
+        PR_BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        PUSH_BEFORE: ${{ github.event.before }}
       run: |
-        if [ -z "$INPUT_BASE" ] && [ -n "${GITHUB_BASE_REF:-}" ]; then
-          git fetch --no-tags --quiet origin "+refs/heads/${GITHUB_BASE_REF}:refs/remotes/origin/${GITHUB_BASE_REF}" || true
-          # Make sure a merge-base exists in shallow clones.
-          if [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
-            git fetch --no-tags --quiet --deepen=200 origin HEAD "${GITHUB_BASE_REF}" || true
-          fi
+        set -euo pipefail
+        if ! command -v node >/dev/null; then echo "::error title=trustdiff::Node.js >= 18 is required on the runner (use actions/setup-node)"; exit 2; fi
+        major=$(node -p 'process.versions.node.split(".")[0]')
+        if [ "$major" -lt 18 ]; then echo "::error title=trustdiff::Node.js >= 18 is required, found $(node --version)"; exit 2; fi
+        if ! git rev-parse --git-dir >/dev/null 2>&1; then echo "::error title=trustdiff::Not a git repository. Run actions/checkout first."; exit 2; fi
+        base=""
+        if [ -n "$INPUT_BASE" ]; then
+          base="$INPUT_BASE"
+        elif [ -n "$PR_BASE_SHA" ]; then
+          base="$PR_BASE_SHA"
+        elif [ "$EVENT_NAME" = "push" ] && [ -n "$PUSH_BEFORE" ] && [ "$PUSH_BEFORE" != "0000000000000000000000000000000000000000" ]; then
+          base="$PUSH_BEFORE"
         fi
+        if [ -n "$base" ] && ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+          # Shallow checkout: fetch just enough history to find the merge-base.
+          git fetch --no-tags --quiet --depth=200 origin "$base" 2>/dev/null || true
+        fi
+        if [ -n "$base" ] && [ "$(git rev-parse --is-shallow-repository)" = "true" ]; then
+          git fetch --no-tags --quiet --deepen=200 origin 2>/dev/null || true
+        fi
+        if [ -n "$base" ] && ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
+          echo "::warning title=trustdiff::Base revision $base is not available (use actions/checkout with fetch-depth: 0); running a full scan instead."
+          base=""
+        fi
+        echo "base=$base" >> "$GITHUB_OUTPUT"
+        if [ -z "$base" ]; then echo "trustdiff: no base revision; scanning the whole tree."; else echo "trustdiff: comparing against $base"; fi
 
     - name: Run trustdiff
       id: run
       shell: bash
       working-directory: ${{ inputs.working-directory }}
       env:
-        INPUT_BASE: ${{ inputs.base }}
+        BASE: ${{ steps.base.outputs.base }}
         INPUT_FAIL_ON: ${{ inputs.fail-on }}
-        INPUT_SARIF: ${{ inputs.sarif-file }}
+        INPUT_SARIF: ${{ inputs.sarif }}
+        INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
+        INPUT_CONFIG: ${{ inputs.config }}
       run: |
-        args=(diff --markdown "$RUNNER_TEMP/trustdiff.md" --sarif "$INPUT_SARIF")
-        [ -n "$INPUT_BASE" ] && args+=(--base "$INPUT_BASE")
-        [ -n "$INPUT_FAIL_ON" ] && args+=(--fail-on "$INPUT_FAIL_ON")
-        set +e
+        set -uo pipefail
+        md="$RUNNER_TEMP/trustdiff.md"
+        json="$RUNNER_TEMP/trustdiff.json"
+        rm -f "$md" "$json"
+        if [ -n "$BASE" ]; then args=(diff --base "$BASE"); else args=(scan .); fi
+        args+=(--markdown "$md" --json "$json")
+        if [ "$INPUT_SARIF" = "true" ]; then args+=(--sarif "$INPUT_SARIF_FILE"); echo "sarif-file=$INPUT_SARIF_FILE" >> "$GITHUB_OUTPUT"; else echo "sarif-file=" >> "$GITHUB_OUTPUT"; fi
+        if [ -n "$INPUT_FAIL_ON" ]; then args+=(--fail-on "$INPUT_FAIL_ON"); fi
+        if [ -n "$INPUT_CONFIG" ]; then args+=(--config "$INPUT_CONFIG"); fi
         node "$GITHUB_ACTION_PATH/dist/cli.js" "${args[@]}"
         code=$?
-        set -e
         echo "exit-code=$code" >> "$GITHUB_OUTPUT"
-        if [ -f "$RUNNER_TEMP/trustdiff.md" ]; then cat "$RUNNER_TEMP/trustdiff.md" >> "$GITHUB_STEP_SUMMARY"; fi
+        echo "json-file=$json" >> "$GITHUB_OUTPUT"
+        echo "markdown-file=$md" >> "$GITHUB_OUTPUT"
+        if [ -f "$md" ]; then cat "$md" >> "$GITHUB_STEP_SUMMARY"; fi
+        exit 0
+
+    - name: Annotate
+      id: annotate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        JSON: ${{ steps.run.outputs.json-file }}
+        INPUT_ANNOTATIONS: ${{ inputs.annotations }}
+      run: |
+        if [ "$INPUT_ANNOTATIONS" = "true" ]; then node "$GITHUB_ACTION_PATH/dist/action.js" annotate "$JSON"
+        else node "$GITHUB_ACTION_PATH/dist/action.js" annotate "$JSON" >/dev/null; fi
 
     - name: Comment on pull request
-      if: ${{ inputs.comment == 'true' && github.event_name == 'pull_request' && steps.run.outputs.exit-code != '2' }}
+      if: ${{ inputs.comment == 'true' && (github.event_name == 'pull_request' || github.event_name == 'pull_request_target') && steps.run.outputs.exit-code != '2' }}
       shell: bash
-      continue-on-error: true
+      working-directory: ${{ inputs.working-directory }}
       env:
-        GH_TOKEN: ${{ github.token }}
-        PR: ${{ github.event.pull_request.number }}
-        REPO: ${{ github.repository }}
+        TRUSTDIFF_TOKEN: ${{ inputs.github-token }}
+        TRUSTDIFF_PR: ${{ github.event.pull_request.number }}
+        TRUSTDIFF_BODY_FILE: ${{ steps.run.outputs.markdown-file }}
+        TRUSTDIFF_CHANGED: ${{ steps.annotate.outputs.changed }}
+        HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       run: |
-        body_file="$RUNNER_TEMP/trustdiff.md"
-        existing=$(gh api "repos/$REPO/issues/$PR/comments" --paginate --jq '.[] | select(.body | startswith("<!-- trustdiff-report -->")) | .id' | head -n1)
-        if grep -q "does not change any AI-agent configuration" "$body_file" && [ -z "$existing" ]; then
-          echo "No agent surface changes; not commenting."
+        if [ -n "$HEAD_REPO" ] && [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ] && [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
+          echo "::notice title=trustdiff::Pull request from a fork: GitHub gives this workflow a read-only token, so no PR comment is posted. The full report is in the job summary."
           exit 0
         fi
-        if [ -n "$existing" ]; then
-          gh api -X PATCH "repos/$REPO/issues/comments/$existing" -F "body=@$body_file" >/dev/null
-        else
-          gh api -X POST "repos/$REPO/issues/$PR/comments" -F "body=@$body_file" >/dev/null
-        fi
+        if [ ! -f "$TRUSTDIFF_BODY_FILE" ]; then exit 0; fi
+        if [ "${TRUSTDIFF_CHANGED:-0}" = "0" ]; then export TRUSTDIFF_SKIP_IF_NEW=true; fi
+        node "$GITHUB_ACTION_PATH/dist/action.js" comment
 
     - name: Set result
       shell: bash
       env:
         CODE: ${{ steps.run.outputs.exit-code }}
-      run: exit "$CODE"
+      run: |
+        if [ "$CODE" = "2" ]; then echo "::error title=trustdiff::trustdiff could not complete; see the log above."; fi
+        if [ "$CODE" = "1" ]; then echo "::error title=trustdiff::This change adds AI-agent behaviour at or above the fail-on threshold. See the job summary."; fi
+        exit "${CODE:-2}"

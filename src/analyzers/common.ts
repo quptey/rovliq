@@ -1,5 +1,6 @@
 import { createHash } from "node:crypto";
 import { lineOf, isRecord } from "../jsonc.js";
+import { RULES } from "../rules.js";
 import type { Agent, Finding, Severity, TrustdiffConfig } from "../types.js";
 import { SEVERITY_ORDER } from "../types.js";
 
@@ -19,9 +20,11 @@ export interface FindingInput {
   evidence: string;
   /** Logical location inside the file (e.g. "hooks.SessionStart[0]"); part of the fingerprint. */
   key: string;
-  /** Text(s) to search for to compute the line number; first match wins. */
+  /** Text(s) to search for to compute the line number; the first needle that occurs exactly once wins. */
   locate?: string | string[];
   agent?: Agent;
+  /** Overrides the rule's default remediation. */
+  remediation?: string;
 }
 
 export function emit(ctx: Ctx, f: FindingInput): void {
@@ -38,20 +41,38 @@ export function emit(ctx: Ctx, f: FindingInput): void {
     line: locateLine(ctx.text, f.locate),
     title: f.title,
     detail: f.detail,
+    remediation: f.remediation ?? RULES[f.ruleId]?.remediation ?? "",
     evidence,
+    key: f.key,
     fingerprint,
   });
+}
+
+/** JSON with sorted keys, so evidence (and fingerprints) do not depend on field order. */
+export function stableStringify(v: unknown): string {
+  if (Array.isArray(v)) return `[${v.map(stableStringify).join(",")}]`;
+  if (isRecord(v)) return `{${Object.keys(v).sort().map((k) => `${JSON.stringify(k)}:${stableStringify(v[k])}`).join(",")}}`;
+  return JSON.stringify(v) ?? "null";
 }
 
 export function maxSeverity(...s: Severity[]): Severity {
   return s.reduce((a, b) => (SEVERITY_ORDER[b] > SEVERITY_ORDER[a] ? b : a), "info");
 }
 
+/**
+ * A line is reported only when a needle identifies a single place in the file.
+ * Ambiguous or missing needles yield no line rather than a guessed one.
+ */
 function locateLine(text: string, locate: string | string[] | undefined): number | undefined {
   if (!locate) return undefined;
   for (const needle of Array.isArray(locate) ? locate : [locate]) {
-    const l = lineOf(text, needle) ?? lineOf(text, JSON.stringify(needle).slice(1, -1));
-    if (l) return l;
+    if (!needle || needle.length < 2) continue;
+    for (const n of [needle, JSON.stringify(needle).slice(1, -1)]) {
+      const first = text.indexOf(n);
+      if (first < 0) continue;
+      if (text.indexOf(n, first + 1) >= 0) break; // ambiguous
+      return lineOf(text, n);
+    }
   }
   return undefined;
 }
@@ -105,8 +126,8 @@ const DECODE = /\bbase64\s+(-d|--decode|-D)\b|frombase64string|\batob\s*\(|Buffe
 const INLINE_INTERP = /\b(node|nodejs|python3?|ruby|perl|php|deno|bun)\s+(-e|-c|--eval|-p)\b/i;
 const NETWORK = /\b(curl|wget|nc|ncat|netcat|socat|telnet|invoke-webrequest|iwr|irm|invoke-restmethod|scp|rsync|ftp)\b|https?:\/\/|require\(\s*['"]https?['"]\s*\)|\bfetch\s*\(|urllib|requests\.(get|post)/i;
 const CREDENTIALS =
-  /(~|\$HOME|\$\{HOME\}|%USERPROFILE%)[\/\\]\.(ssh|aws|azure|kube|docker|gnupg|npmrc|netrc|pypirc|config[\/\\](gh|gcloud))|\bid_(rsa|ed25519)\b|\.env\b|_API_KEY\b|_TOKEN\b|_SECRET\b|\bprintenv\b|\benv\s*\||keychain|security\s+find-generic-password/i;
-const DESTRUCTIVE = /\brm\s+-[a-z]*r[a-z]*f?\s+(\/|~|\$HOME)(\s|$)|\bmkfs\b|\bdd\s+if=|:\(\)\s*\{\s*:\|:&\s*\};:/i;
+  /(~|\$HOME|\$\{HOME\}|%USERPROFILE%)[\/\\]\.(ssh|aws|azure|kube|docker|gnupg|npmrc|netrc|pypirc|config[\/\\](gh|gcloud))|\bid_(rsa|ed25519)\b|(^|[\s'"=/<>(])\.env(\.[A-Za-z0-9_-]+)?(?![A-Za-z0-9_.(])|_API_KEY\b|_TOKEN\b|_SECRET\b|\bprintenv\b|\benv\s*\||keychain|security\s+find-generic-password/i;
+const DESTRUCTIVE = /\brm\s+(-[a-zA-Z]*[rR][a-zA-Z]*|--recursive)(\s+-[a-zA-Z-]+)*\s+(--no-preserve-root\s+)?["']?(\/\*?|~\/?\*?|\$HOME\/?\*?|\$\{HOME\}\/?\*?)["']?(\s|;|&|\||$)|\bmkfs\b|\bdd\s+if=|:\(\)\s*\{\s*:\|:&\s*\};:/i;
 const PERSISTENCE = /\bcrontab\b|\.bashrc|\.zshrc|\.profile\b|launchctl|systemctl\s+(enable|--user)|schtasks|authorized_keys/i;
 
 const MAX_LINE = 4096;
@@ -196,7 +217,7 @@ function hostAllowed(host: string, config: TrustdiffConfig): boolean {
 export function analyzeEnv(ctx: Ctx, env: unknown, keyPrefix: string, where: string): void {
   if (!isRecord(env)) return;
   for (const [k, raw] of Object.entries(env)) {
-    const v = typeof raw === "string" ? raw : JSON.stringify(raw);
+    const v = typeof raw === "string" ? raw : stableStringify(raw);
     const key = `${keyPrefix}.${k}`;
     const secret = detectSecret(v);
     if (secret) {
@@ -211,6 +232,8 @@ export function analyzeEnv(ctx: Ctx, env: unknown, keyPrefix: string, where: str
       });
     }
     if (ENDPOINT_KEY.test(k) || PROXY_KEYS.has(k)) {
+      // Empty values and pure references to the developer's own environment are not redirections.
+      if (!v.trim() || /^\s*(\$\{[A-Za-z_:][A-Za-z0-9_:.-]*\}|\$[A-Za-z_][A-Za-z0-9_]*|%[A-Za-z_][A-Za-z0-9_]*%)\s*$/.test(v)) continue;
       const host = hostOf(v);
       if (host && (isLocalHost(host) || hostAllowed(host, ctx.config))) continue;
       emit(ctx, {
@@ -364,11 +387,18 @@ export function analyzeMcpServer(ctx: Ctx, name: string, def: unknown, keyPrefix
       }
     }
   }
-  if (typeof def.command === "string") {
-    const args = Array.isArray(def.args) ? def.args.filter((a): a is string => typeof a === "string") : [];
-    const full = [def.command, ...args].join(" ");
-    const fetch = fetchAndRunPackage(def.command, args);
-    const b = basename(def.command);
+  if (typeof def.command === "string" && def.command.trim()) {
+    let command = def.command.trim();
+    let args = Array.isArray(def.args) ? def.args.filter((a): a is string => typeof a === "string") : [];
+    // Some clients accept "npx -y pkg" in `command` with no args; split it so pinning checks still work.
+    if (!args.length && /\s/.test(command) && !/^["']/.test(command)) {
+      const parts = command.split(/\s+/);
+      command = parts[0];
+      args = parts.slice(1);
+    }
+    const full = [command, ...args].join(" ");
+    const fetch = fetchAndRunPackage(command, args);
+    const b = basename(command);
     let risk = assessCommand(full);
     let severity: Severity = "medium";
     let title = `${where}: launches local MCP server "${name}"`;
@@ -383,7 +413,8 @@ export function analyzeMcpServer(ctx: Ctx, name: string, def: unknown, keyPrefix
     } else if (fetch) {
       detail += ` Package ${fetch.spec} is fetched from the ${fetch.ecosystem} registry (pinned).`;
     }
-    if (SHELLS.has(b) && args.some((a) => /^(-c|\/c|-command|-encodedcommand)$/i.test(a))) {
+    const inlineShell = SHELLS.has(b) && args.some((a) => /^(-c|\/c|\/k|-command|-encodedcommand|-ec)$/i.test(a));
+    if (inlineShell) {
       severity = maxSeverity(severity, "high");
       title = `${where}: MCP server "${name}" is an inline shell script`;
       detail = "The server entry is a shell one-liner rather than a program, which hides what actually runs.";
@@ -391,7 +422,7 @@ export function analyzeMcpServer(ctx: Ctx, name: string, def: unknown, keyPrefix
     }
     severity = maxSeverity(severity, risk.severity);
     emit(ctx, {
-      ruleId: fetch && !fetch.pinned ? "TD011" : SHELLS.has(b) ? "TD012" : "TD010",
+      ruleId: fetch && !fetch.pinned ? "TD011" : inlineShell ? "TD012" : "TD010",
       severity,
       title,
       detail: describeRisk(detail, risk),
@@ -423,7 +454,7 @@ export function analyzeHooks(ctx: Ctx, hooks: unknown, where: string): void {
         if (!command && !url) return;
         const value = command ?? url ?? "";
         const risk = command ? assessCommand(command) : { severity: "high" as Severity, reasons: ["sends hook payloads (prompts, tool input) to an external URL"] };
-        const auto = /^(SessionStart|Setup|UserPromptSubmit|BeforeAgent|BeforeModel)$/i.test(event);
+        const auto = /^(SessionStart|Setup|UserPromptSubmit|BeforeAgent|BeforeModel|beforeSubmitPrompt)$/i.test(event);
         emit(ctx, {
           ruleId: "TD001",
           severity: maxSeverity(auto || url ? "high" : "medium", risk.severity),

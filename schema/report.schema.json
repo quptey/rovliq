@@ -1,0 +1,123 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/quptey/trustdiff/blob/main/schema/report.schema.json",
+  "title": "trustdiff JSON report",
+  "description": "Output of `trustdiff scan --format json` (mode: scan) and `trustdiff diff --format json` (mode: diff).",
+  "oneOf": [{ "$ref": "#/$defs/scan" }, { "$ref": "#/$defs/diff" }],
+  "$defs": {
+    "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
+    "agent": { "enum": ["claude-code", "cursor", "vscode-copilot", "gemini-cli", "codex", "generic-mcp", "any-agent", "trustdiff"] },
+    "kind": {
+      "enum": ["claude-settings", "gemini-settings", "mcp-config", "codex-config", "vscode-tasks", "vscode-settings", "cursor-environment", "cursor-hooks", "instructions", "skill-file", "trustdiff-config"]
+    },
+    "tool": {
+      "type": "object",
+      "required": ["name", "version"],
+      "properties": { "name": { "const": "trustdiff" }, "version": { "type": "string" } },
+      "additionalProperties": false
+    },
+    "summary": {
+      "type": "object",
+      "required": ["critical", "high", "medium", "low", "info", "total"],
+      "properties": {
+        "critical": { "type": "integer", "minimum": 0 },
+        "high": { "type": "integer", "minimum": 0 },
+        "medium": { "type": "integer", "minimum": 0 },
+        "low": { "type": "integer", "minimum": 0 },
+        "info": { "type": "integer", "minimum": 0 },
+        "total": { "type": "integer", "minimum": 0 }
+      },
+      "additionalProperties": false
+    },
+    "policy": {
+      "type": "object",
+      "required": ["source", "warnings"],
+      "properties": { "source": { "type": "string" }, "warnings": { "type": "array", "items": { "type": "string" } } },
+      "additionalProperties": false
+    },
+    "finding": {
+      "type": "object",
+      "required": ["ruleId", "severity", "agent", "file", "title", "detail", "remediation", "evidence", "key", "fingerprint"],
+      "properties": {
+        "ruleId": { "type": "string", "pattern": "^TD[0-9]{3}$" },
+        "severity": { "$ref": "#/$defs/severity" },
+        "agent": { "$ref": "#/$defs/agent" },
+        "file": { "type": "string", "minLength": 1 },
+        "line": { "type": "integer", "minimum": 1 },
+        "title": { "type": "string" },
+        "detail": { "type": "string" },
+        "remediation": { "type": "string" },
+        "evidence": { "type": "string", "description": "Secrets are masked." },
+        "key": { "type": "string" },
+        "fingerprint": { "type": "string", "pattern": "^[0-9a-f]{16}$" },
+        "change": { "enum": ["added", "modified"] },
+        "previousEvidence": { "type": "string" }
+      },
+      "additionalProperties": false
+    },
+    "suppressed": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["finding", "reason"],
+        "properties": { "finding": { "$ref": "#/$defs/finding" }, "reason": { "type": "string" } },
+        "additionalProperties": false
+      }
+    },
+    "surfaceEntry": {
+      "type": "object",
+      "required": ["path", "kind", "agent"],
+      "properties": { "path": { "type": "string" }, "kind": { "$ref": "#/$defs/kind" }, "agent": { "$ref": "#/$defs/agent" } },
+      "additionalProperties": false
+    },
+    "scan": {
+      "type": "object",
+      "required": ["tool", "mode", "source", "surface", "findings", "summary", "suppressed", "ignored", "policy"],
+      "properties": {
+        "tool": { "$ref": "#/$defs/tool" },
+        "mode": { "const": "scan" },
+        "source": { "type": "string" },
+        "surface": { "type": "array", "items": { "$ref": "#/$defs/surfaceEntry" } },
+        "findings": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "summary": { "$ref": "#/$defs/summary" },
+        "suppressed": { "$ref": "#/$defs/suppressed" },
+        "ignored": { "type": "integer", "minimum": 0 },
+        "policy": { "$ref": "#/$defs/policy" }
+      },
+      "additionalProperties": false
+    },
+    "diff": {
+      "type": "object",
+      "required": ["tool", "mode", "base", "head", "surfaceFiles", "changedSurface", "introduced", "resolved", "summary", "suppressed", "ignored", "policy"],
+      "properties": {
+        "tool": { "$ref": "#/$defs/tool" },
+        "mode": { "const": "diff" },
+        "base": { "type": "string" },
+        "head": { "type": "string" },
+        "surfaceFiles": { "type": "integer", "minimum": 0 },
+        "changedSurface": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "required": ["path", "kind", "agent", "change"],
+            "properties": {
+              "path": { "type": "string" },
+              "kind": { "$ref": "#/$defs/kind" },
+              "agent": { "$ref": "#/$defs/agent" },
+              "change": { "enum": ["added", "modified", "deleted", "renamed"] },
+              "from": { "type": "string" }
+            },
+            "additionalProperties": false
+          }
+        },
+        "introduced": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "resolved": { "type": "array", "items": { "$ref": "#/$defs/finding" } },
+        "summary": { "$ref": "#/$defs/summary" },
+        "suppressed": { "$ref": "#/$defs/suppressed" },
+        "ignored": { "type": "integer", "minimum": 0 },
+        "policy": { "$ref": "#/$defs/policy" }
+      },
+      "additionalProperties": false
+    }
+  }
+}

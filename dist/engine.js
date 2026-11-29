@@ -1,10 +1,14 @@
 import { analyzeFile } from "./analyzers/index.js";
+import { analyzePair } from "./analyzers/pair.js";
 import { emit } from "./analyzers/common.js";
-import { CONFIG_FILE, isIgnored, parseConfig } from "./config.js";
+import { loadConfigFrom, suppressionReason } from "./config.js";
 import { collectSurface } from "./surface.js";
 import { SEVERITY_ORDER } from "./types.js";
-export function loadConfig(source) {
-    return parseConfig(source.read(CONFIG_FILE));
+import { VERSION } from "./version.js";
+const TOOL = { name: "trustdiff", version: VERSION };
+/** Loads the policy from the source's root (.trustdiff.yml, .trustdiff.yaml or .trustdiff.json). */
+export function loadConfig(source, explicitPath) {
+    return loadConfigFrom(source, explicitPath);
 }
 function analyzeAll(surface, config) {
     const out = [];
@@ -16,57 +20,126 @@ function dedupe(findings) {
     const seen = new Set();
     return findings.filter((f) => (seen.has(f.fingerprint) ? false : (seen.add(f.fingerprint), true)));
 }
+/** Applies per-rule severity overrides from the policy. */
+function applyOverrides(findings, config) {
+    return findings.map((f) => {
+        const sev = config.rules[f.ruleId]?.severity;
+        return sev && sev !== f.severity ? { ...f, severity: sev } : f;
+    });
+}
+function partition(findings, config) {
+    const kept = [];
+    const suppressed = [];
+    for (const f of findings) {
+        const reason = suppressionReason(f, config);
+        if (reason)
+            suppressed.push({ finding: f, reason });
+        else
+            kept.push(f);
+    }
+    return { kept, suppressed };
+}
 export function sortFindings(f) {
-    return [...f].sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] || a.file.localeCompare(b.file) || (a.line ?? 0) - (b.line ?? 0));
+    return [...f].sort((a, b) => SEVERITY_ORDER[b.severity] - SEVERITY_ORDER[a.severity] ||
+        a.file.localeCompare(b.file) ||
+        (a.line ?? Number.MAX_SAFE_INTEGER) - (b.line ?? Number.MAX_SAFE_INTEGER) ||
+        a.ruleId.localeCompare(b.ruleId));
+}
+export function summarize(f) {
+    const s = { critical: 0, high: 0, medium: 0, low: 0, info: 0, total: f.length };
+    for (const x of f)
+        s[x.severity]++;
+    return s;
 }
 /** Scan a single tree: every risky item currently present. */
 export function scan(source, config = loadConfig(source)) {
     const surface = collectSurface(source);
-    const all = analyzeAll(surface, config);
-    const kept = all.filter((f) => !isIgnored(f, config));
+    const all = applyOverrides(analyzeAll(surface, config), config);
+    const { kept, suppressed } = partition(all, config);
+    const findings = sortFindings(kept);
     return {
+        tool: TOOL,
+        mode: "scan",
         source: source.label,
         surface: surface.map(({ path, kind, agent }) => ({ path, kind, agent })),
-        findings: sortFindings(kept),
-        ignored: all.length - kept.length,
+        findings,
+        summary: summarize(findings),
+        suppressed,
+        ignored: suppressed.length,
+        policy: { source: config.source ?? "built-in defaults", warnings: [...config.warnings] },
     };
 }
+const POLICY_KIND = "trustdiff-config";
 /**
  * Compare two trees and report only what `head` adds to the agent execution surface.
  *
- * Security note: the policy (.trustdiff.json) is always read from `base`, so a pull request
- * cannot silence its own findings. A change to the policy file is itself reported.
+ * Security note: the policy is always read from `base`, so a pull request cannot silence
+ * its own findings. A change to the policy file is itself reported (TD040).
  */
 export function diff(base, head, config = loadConfig(base)) {
     const baseSurface = collectSurface(base);
     const headSurface = collectSurface(head);
     const baseMap = new Map(baseSurface.map((f) => [f.path, f]));
     const headMap = new Map(headSurface.map((f) => [f.path, f]));
-    const changedSurface = [];
+    const changed = [];
+    const added = [];
+    const deleted = [];
     for (const f of headSurface) {
         const b = baseMap.get(f.path);
         if (!b)
-            changedSurface.push({ path: f.path, kind: f.kind, agent: f.agent, change: "added" });
+            added.push(f);
         else if (b.content !== f.content)
-            changedSurface.push({ path: f.path, kind: f.kind, agent: f.agent, change: "modified" });
+            changed.push({ path: f.path, kind: f.kind, agent: f.agent, change: "modified" });
     }
-    for (const f of baseSurface) {
+    for (const f of baseSurface)
         if (!headMap.has(f.path))
-            changedSurface.push({ path: f.path, kind: f.kind, agent: f.agent, change: "deleted" });
+            deleted.push(f);
+    // Rename detection: identical content, same kind. Renamed files are compared against their old content.
+    const renamedFrom = new Map();
+    for (const a of added) {
+        const i = deleted.findIndex((d) => d.kind === a.kind && d.content === a.content);
+        if (i >= 0) {
+            renamedFrom.set(a.path, deleted[i]);
+            changed.push({ path: a.path, kind: a.kind, agent: a.agent, change: "renamed", from: deleted[i].path });
+            deleted.splice(i, 1);
+        }
+        else
+            changed.push({ path: a.path, kind: a.kind, agent: a.agent, change: "added" });
     }
-    changedSurface.sort((a, b) => a.path.localeCompare(b.path));
+    for (const d of deleted)
+        changed.push({ path: d.path, kind: d.kind, agent: d.agent, change: "deleted" });
+    changed.sort((a, b) => a.path.localeCompare(b.path));
     // Only analyse files that changed; unchanged files cannot introduce findings.
-    const changedPaths = new Set(changedSurface.map((c) => c.path));
-    const baseFindings = analyzeAll(baseSurface.filter((f) => changedPaths.has(f.path)), config);
-    const headFindings = analyzeAll(headSurface.filter((f) => changedPaths.has(f.path)), config);
-    const policyChange = changedSurface.find((c) => c.kind === "trustdiff-config");
-    if (policyChange) {
+    const changedHead = headSurface.filter((f) => changed.some((c) => c.path === f.path && c.change !== "deleted"));
+    // Base findings are computed under the head path for renamed files so fingerprints line up.
+    const baseCompare = [];
+    for (const c of changed) {
+        if (c.change === "modified" || c.change === "deleted")
+            baseCompare.push(baseMap.get(c.path));
+        if (c.change === "renamed")
+            baseCompare.push({ ...renamedFrom.get(c.path), path: c.path });
+    }
+    const baseFindings = applyOverrides(analyzeAll(baseCompare, config), config);
+    const headFindings = applyOverrides(analyzeAll(changedHead, config), config);
+    // Restrictions removed between revisions (TD009), including deleted files.
+    for (const c of changed) {
+        if (c.change === "modified")
+            headFindings.push(...applyOverrides(analyzePair(baseMap.get(c.path), headMap.get(c.path), config), config));
+        if (c.change === "deleted")
+            headFindings.push(...applyOverrides(analyzePair(baseMap.get(c.path), undefined, config), config));
+    }
+    // A custom policy path (--config) is not part of the surface; check it explicitly.
+    const src = config.source;
+    if (src && !changed.some((c) => c.path === src) && src !== "built-in defaults" && base.read(src) !== head.read(src)) {
+        changed.push({ path: src, kind: POLICY_KIND, agent: "trustdiff", change: head.read(src) === undefined ? "deleted" : "modified" });
+    }
+    for (const policyChange of changed.filter((c) => c.kind === POLICY_KIND)) {
         const ctx = { file: policyChange.path, agent: "trustdiff", text: headMap.get(policyChange.path)?.content ?? "", config, out: [] };
         emit(ctx, {
             ruleId: "TD040",
             severity: "high",
             title: `trustdiff policy file ${policyChange.change}`,
-            detail: "Changes to .trustdiff.json (ignores, allowHosts, failOn) take effect only after merge and must be reviewed by a code owner. This PR was evaluated with the base branch policy.",
+            detail: "Changes to the trustdiff policy (allowlist, rules, allowHosts, failOn) take effect only after merge and must be reviewed by a code owner. This change was evaluated with the base-branch policy.",
             evidence: policyChange.change,
             key: "policy",
         });
@@ -74,18 +147,40 @@ export function diff(base, head, config = loadConfig(base)) {
     }
     const baseFps = new Set(baseFindings.map((f) => f.fingerprint));
     const headFps = new Set(headFindings.map((f) => f.fingerprint));
-    const introducedAll = headFindings.filter((f) => !baseFps.has(f.fingerprint));
-    const introduced = introducedAll.filter((f) => f.ruleId === "TD040" || !isIgnored(f, config));
+    const introducedAll = dedupe(headFindings.filter((f) => !baseFps.has(f.fingerprint))).map((f) => annotateChange(f, baseFindings));
+    const { kept, suppressed } = partition(introducedAll, config);
     const resolved = baseFindings.filter((f) => !headFps.has(f.fingerprint));
+    const introduced = sortFindings(kept);
     return {
+        tool: TOOL,
+        mode: "diff",
         base: base.label,
         head: head.label,
-        changedSurface,
-        introduced: sortFindings(introduced),
+        surfaceFiles: headSurface.length,
+        changedSurface: changed,
+        introduced,
         resolved: sortFindings(resolved),
-        ignored: introducedAll.length - introduced.length,
+        summary: summarize(introduced),
+        suppressed,
+        ignored: suppressed.length,
+        policy: { source: config.source ?? "built-in defaults", warnings: [...config.warnings] },
     };
 }
+/** Marks a finding as "modified" when exactly one base finding of the same rule sits at the same logical key. */
+function annotateChange(f, baseFindings) {
+    if (f.ruleId === "TD009" || f.ruleId === "TD040")
+        return { ...f, change: "added" };
+    const prev = baseFindings.filter((b) => b.ruleId === f.ruleId && b.file === f.file && b.key === f.key);
+    if (prev.length === 1)
+        return { ...f, change: "modified", previousEvidence: prev[0].evidence };
+    // A server/hook whose rule changed (e.g. pinned → unpinned) is still a modification of an existing item.
+    const sameKey = baseFindings.filter((b) => b.file === f.file && b.key === f.key && b.ruleId !== f.ruleId);
+    if (sameKey.length === 1 && /^(mcpServers|servers|mcp_servers|mcp\.servers)\./.test(f.key))
+        return { ...f, change: "modified", previousEvidence: sameKey[0].evidence };
+    return { ...f, change: "added" };
+}
 export function exceedsThreshold(findings, failOn) {
+    if (failOn === "never")
+        return false;
     return findings.some((f) => SEVERITY_ORDER[f.severity] >= SEVERITY_ORDER[failOn]);
 }

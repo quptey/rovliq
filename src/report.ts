@@ -1,119 +1,242 @@
-import type { DiffResult, Finding, ScanResult, Severity } from "./types.js";
+import { RULES, RULE_NAMES } from "./rules.js";
+import type { DiffResult, Finding, ScanResult, Severity, Summary, Suppressed, TrustdiffConfig } from "./types.js";
+import { SEVERITY_ORDER } from "./types.js";
 import { VERSION } from "./version.js";
+
+export { RULE_NAMES };
 
 export type Format = "text" | "json" | "sarif" | "markdown";
 export const FORMATS: Format[] = ["text", "json", "sarif", "markdown"];
 
+export const REPO_URL = "https://github.com/quptey/trustdiff";
+
+const SEVERITIES: Severity[] = ["critical", "high", "medium", "low", "info"];
 const ICON: Record<Severity, string> = { critical: "🛑", high: "🔴", medium: "🟠", low: "🟡", info: "⚪" };
 const COLOR: Record<Severity, string> = { critical: "\x1b[1;31m", high: "\x1b[31m", medium: "\x1b[33m", low: "\x1b[36m", info: "\x1b[2m" };
+const BOLD = "\x1b[1m";
+const DIM = "\x1b[2m";
+const GREEN = "\x1b[32m";
+const RESET = "\x1b[0m";
 
-function counts(f: Finding[]): string {
-  const c: Record<string, number> = {};
-  for (const x of f) c[x.severity] = (c[x.severity] ?? 0) + 1;
-  const parts = (["critical", "high", "medium", "low", "info"] as Severity[]).filter((s) => c[s]).map((s) => `${c[s]} ${s}`);
+export interface ReportOptions {
+  color?: boolean;
+  /** Threshold used for the PASSED / FAILED line. */
+  failOn?: TrustdiffConfig["failOn"];
+  /** Where the policy was read from (e.g. "base branch"). */
+  policyOrigin?: string;
+}
+
+function countsText(s: Summary): string {
+  const parts = SEVERITIES.filter((k) => s[k]).map((k) => `${s[k]} ${k}`);
   return parts.length ? parts.join(", ") : "none";
+}
+
+export function failed(findings: Finding[], failOn: TrustdiffConfig["failOn"] | undefined): boolean {
+  if (!failOn || failOn === "never") return false;
+  return findings.some((f) => SEVERITY_ORDER[f.severity] >= SEVERITY_ORDER[failOn]);
+}
+
+function resultLine(findings: Finding[], o: ReportOptions, c: (code: string, s: string) => string): string {
+  if (!o.failOn) return "";
+  if (o.failOn === "never") return `Result: ${c(BOLD, "REPORT ONLY")} (fail-on: never)`;
+  return failed(findings, o.failOn)
+    ? `Result: ${c("\x1b[1;31m", "FAILED")} (findings at or above ${o.failOn})`
+    : `Result: ${c(GREEN, "PASSED")} (nothing at or above ${o.failOn})`;
 }
 
 // ---------------------------------------------------------------------------- text
 
-export function textScan(r: ScanResult, color: boolean): string {
-  const lines: string[] = [];
-  lines.push(`trustdiff ${VERSION} — scan of ${r.source}`);
-  lines.push(`Agent surface files: ${r.surface.length}${r.surface.length ? "" : " (nothing to check)"}`);
-  for (const s of r.surface) lines.push(`  · ${s.path}  [${s.kind}]`);
-  lines.push("");
-  lines.push(...textFindings(r.findings, color));
-  lines.push(`Findings: ${counts(r.findings)}${r.ignored ? ` (${r.ignored} ignored by policy)` : ""}`);
-  return lines.join("\n");
+function painter(color: boolean) {
+  return (code: string, s: string) => (color ? `${code}${s}${RESET}` : s);
 }
 
-export function textDiff(r: DiffResult, color: boolean): string {
-  const lines: string[] = [];
-  lines.push(`trustdiff ${VERSION} — ${r.base} → ${r.head}`);
-  if (!r.changedSurface.length) {
-    lines.push("This change does not touch any AI-agent configuration or instruction files. ✓");
-    return lines.join("\n");
-  }
-  lines.push("Agent surface files changed:");
-  for (const c of r.changedSurface) lines.push(`  ${c.change === "added" ? "+" : c.change === "deleted" ? "-" : "~"} ${c.path}  [${c.kind}]`);
-  lines.push("");
-  if (r.introduced.length) {
-    lines.push("Introduced by this change:");
-    lines.push(...textFindings(r.introduced, color));
-  } else {
-    lines.push("No new risky agent behaviour introduced. ✓");
-    lines.push("");
-  }
-  if (r.resolved.length) lines.push(`Resolved by this change: ${r.resolved.length} finding(s).`);
-  lines.push(`New findings: ${counts(r.introduced)}${r.ignored ? ` (${r.ignored} ignored by base-branch policy)` : ""}`);
-  return lines.join("\n");
+function severityBar(s: Summary, c: (code: string, s: string) => string): string {
+  return SEVERITIES.filter((k) => k !== "info")
+    .map((k) => c(s[k] ? COLOR[k] : DIM, `${k.toUpperCase()} ${s[k]}`))
+    .join("  ");
 }
 
-function textFindings(findings: Finding[], color: boolean): string[] {
+function policyLines(r: { policy: { source: string; warnings: string[] }; suppressed: Suppressed[] }, o: ReportOptions): string[] {
+  const out: string[] = [];
+  out.push(`Policy: ${r.policy.source}${o.policyOrigin ? ` (${o.policyOrigin})` : ""}`);
+  for (const w of r.policy.warnings) out.push(`  ! ${w}`);
+  return out;
+}
+
+function suppressedLines(sup: Suppressed[], c: (code: string, s: string) => string): string[] {
+  if (!sup.length) return [];
+  const out = ["", c(BOLD, `Suppressed by policy (${sup.length}):`)];
+  for (const s of sup) out.push(`  ${s.finding.ruleId} ${s.finding.file} — ${s.finding.title}`, `      reason: ${s.reason}`);
+  return out;
+}
+
+function textFindings(findings: Finding[], c: (code: string, s: string) => string, diffMode: boolean): string[] {
   const lines: string[] = [];
   for (const f of findings) {
-    const sev = color ? `${COLOR[f.severity]}${f.severity.toUpperCase()}\x1b[0m` : f.severity.toUpperCase();
-    lines.push(`${sev.padEnd(color ? 0 : 8)} ${f.ruleId} ${f.file}${f.line ? `:${f.line}` : ""}`);
+    const tag = diffMode ? (f.change === "modified" ? " (changed)" : " (new)") : "";
+    lines.push(`${c(COLOR[f.severity], f.severity.toUpperCase().padEnd(8))} ${f.ruleId}  ${c(BOLD, `${f.file}${f.line ? `:${f.line}` : ""}`)}${tag}`);
     lines.push(`  ${f.title}`);
-    lines.push(`  ${f.detail}`);
-    lines.push(`  evidence: ${f.evidence}`);
-    lines.push(`  fingerprint: ${f.fingerprint}`);
+    lines.push(`  Why it matters: ${f.detail}`);
+    lines.push(`  Evidence: ${f.evidence}`);
+    if (f.previousEvidence !== undefined) lines.push(`  Previously: ${f.previousEvidence}`);
+    if (f.remediation) lines.push(`  Fix: ${f.remediation}`);
+    lines.push(c(DIM, `  fingerprint: ${f.fingerprint}`));
     lines.push("");
   }
   return lines;
 }
 
-// ---------------------------------------------------------------------------- markdown (PR comment)
-
-function mdEscape(s: string): string {
-  return s.replace(/[|<>]/g, (c) => ({ "|": "\\|", "<": "&lt;", ">": "&gt;" })[c]!).replace(/\n/g, " ");
+export function textScan(r: ScanResult, colorOrOpts: boolean | ReportOptions = {}): string {
+  const o: ReportOptions = typeof colorOrOpts === "boolean" ? { color: colorOrOpts } : colorOrOpts;
+  const c = painter(!!o.color);
+  const lines: string[] = [];
+  lines.push(c(BOLD, `trustdiff ${VERSION} — AI agent security report`));
+  lines.push(`Scan of ${r.source}`);
+  lines.push(...policyLines(r, o));
+  lines.push("");
+  lines.push(`Agent config files inspected: ${r.surface.length}${r.surface.length ? "" : " (no AI-agent configuration found)"}`);
+  for (const s of r.surface) lines.push(`  · ${s.path}  [${s.kind}]`);
+  lines.push("");
+  lines.push(severityBar(r.summary, c));
+  lines.push("");
+  lines.push(...textFindings(r.findings, c, false));
+  lines.push(`Findings: ${countsText(r.summary)}`);
+  lines.push(...suppressedLines(r.suppressed, c));
+  const res = resultLine(r.findings, o, c);
+  if (res) lines.push("", res);
+  return lines.join("\n");
 }
 
+export function textDiff(r: DiffResult, colorOrOpts: boolean | ReportOptions = {}): string {
+  const o: ReportOptions = typeof colorOrOpts === "boolean" ? { color: colorOrOpts } : colorOrOpts;
+  const c = painter(!!o.color);
+  const lines: string[] = [];
+  lines.push(c(BOLD, `trustdiff ${VERSION} — AI agent security report`));
+  lines.push(`Comparing ${r.base} → ${r.head}`);
+  lines.push(...policyLines(r, o));
+  lines.push("");
+  lines.push(`Agent config files: ${r.surfaceFiles} inspected, ${r.changedSurface.length} changed`);
+  if (!r.changedSurface.length) {
+    lines.push("", c(GREEN, "This change does not touch any AI-agent configuration or instruction files. ✓"));
+    const res = resultLine([], o, c);
+    if (res) lines.push("", res);
+    return lines.join("\n");
+  }
+  for (const ch of r.changedSurface) {
+    const sym = ch.change === "added" ? "+" : ch.change === "deleted" ? "-" : ch.change === "renamed" ? "→" : "~";
+    lines.push(`  ${sym} ${ch.path}  [${ch.kind}]${ch.from ? ` (renamed from ${ch.from})` : ""}`);
+  }
+  lines.push("");
+  lines.push(severityBar(r.summary, c));
+  lines.push("");
+  if (r.introduced.length) {
+    lines.push(c(BOLD, "What this change lets AI agents do or trust:"), "");
+    lines.push(...textFindings(r.introduced, c, true));
+  } else {
+    lines.push(c(GREEN, "No new risky agent behaviour introduced. ✓"), "");
+  }
+  if (r.resolved.length) lines.push(`Resolved by this change: ${r.resolved.length} finding(s).`);
+  lines.push(`New findings: ${countsText(r.summary)}`);
+  lines.push(...suppressedLines(r.suppressed, c));
+  const res = resultLine(r.introduced, o, c);
+  if (res) lines.push("", res);
+  return lines.join("\n");
+}
+
+// ---------------------------------------------------------------------------- markdown (PR comment)
+
+export const COMMENT_MARKER = "<!-- trustdiff-report -->";
+
+function mdEscape(s: string): string {
+  return s
+    .replace(/[\\`*_[\]|<>@#]/g, (c) => ({ "|": "\\|", "<": "&lt;", ">": "&gt;", "@": "@​", "#": "#​" })[c] ?? `\\${c}`)
+    .replace(/\r?\n/g, " ");
+}
+
+/** Inline code that cannot be broken out of, whatever the evidence contains. */
 function mdCode(s: string): string {
-  const t = s.replace(/\n/g, " ");
-  const fence = t.includes("`") ? "``" : "`";
+  const t = s.replace(/\r?\n/g, " ").replace(/[<>]/g, (c) => (c === "<" ? "‹" : "›"));
+  let fence = "`";
+  while (t.includes(fence)) fence += "`";
   return `${fence} ${t} ${fence}`;
 }
 
-export function markdownDiff(r: DiffResult): string {
-  const out: string[] = ["<!-- trustdiff-report -->", "### trustdiff: AI-agent surface review", ""];
+function mdPath(f: { file: string; line?: number }): string {
+  return mdCode(`${f.file}${f.line ? `:${f.line}` : ""}`);
+}
+
+function mdPolicy(r: { policy: { source: string; warnings: string[] }; suppressed: Suppressed[] }, o: ReportOptions): string[] {
+  const out: string[] = [];
+  if (r.suppressed.length) {
+    out.push(`<details><summary>Suppressed by policy (${r.suppressed.length})</summary>`, "");
+    for (const s of r.suppressed) out.push(`- ${s.finding.ruleId} ${mdPath(s.finding)}: ${mdEscape(s.finding.title)} — reason: ${mdEscape(s.reason)}`);
+    out.push("", "</details>", "");
+  }
+  if (r.policy.warnings.length) {
+    out.push("**Policy warnings**", "");
+    for (const w of r.policy.warnings) out.push(`- ⚠️ ${mdEscape(w)}`);
+    out.push("");
+  }
+  out.push(`<sub>trustdiff ${VERSION} · policy: ${mdEscape(r.policy.source)}${o.policyOrigin ? ` (${mdEscape(o.policyOrigin)})` : ""} · deterministic, nothing is executed and no data leaves the runner · [docs](${REPO_URL}#readme)</sub>`);
+  return out;
+}
+
+function mdResult(findings: Finding[], o: ReportOptions): string[] {
+  if (!o.failOn) return [];
+  if (o.failOn === "never") return ["**Result: report only** (fail-on: never)", ""];
+  return failed(findings, o.failOn) ? [`**Result: ❌ failed** (findings at or above \`${o.failOn}\`)`, ""] : [`**Result: ✅ passed** (nothing at or above \`${o.failOn}\`)`, ""];
+}
+
+export function markdownDiff(r: DiffResult, o: ReportOptions = {}): string {
+  const out: string[] = [COMMENT_MARKER, "### trustdiff: what this PR changes for AI coding agents", ""];
   if (!r.changedSurface.length) {
-    out.push("This PR does not change any AI-agent configuration or instruction files. ✅");
+    out.push("This PR does not change any AI-agent configuration or instruction files. ✅", "");
+    out.push(...mdResult([], o));
+    out.push(...mdPolicy(r, o));
     return out.join("\n");
   }
+  const s = r.summary;
   out.push(
     r.introduced.length
-      ? `This PR changes what AI coding agents will **execute or trust** for everyone who opens this repo. New findings: **${counts(r.introduced)}**.`
+      ? `This PR changes what AI coding agents will **execute or trust** for everyone who opens this repository. New findings: **${countsText(s)}**.`
       : "This PR touches agent configuration but introduces no new risky behaviour. ✅",
+    "",
   );
-  out.push("");
+  out.push(...mdResult(r.introduced, o));
   if (r.introduced.length) {
-    out.push("| | Rule | Location | What changes |", "|---|---|---|---|");
+    out.push("| Severity | Rule | Location | What changes |", "|---|---|---|---|");
     for (const f of r.introduced) {
-      out.push(`| ${ICON[f.severity]} ${f.severity} | ${f.ruleId} | \`${mdEscape(f.file)}${f.line ? `:${f.line}` : ""}\` | ${mdEscape(f.title)} |`);
+      out.push(`| ${ICON[f.severity]} ${f.severity} | ${f.ruleId} | ${mdPath(f)} | ${f.change === "modified" ? "**changed:** " : ""}${mdEscape(f.title)} |`);
     }
-    out.push("", "<details><summary>Details and evidence</summary>", "");
+    out.push("", "<details><summary>Why it matters, evidence and fixes</summary>", "");
     for (const f of r.introduced) {
-      out.push(`**${ICON[f.severity]} ${mdEscape(f.title)}** (${f.ruleId}, fingerprint \`${f.fingerprint}\`)`, "");
-      out.push(mdEscape(f.detail), "");
-      out.push(`Evidence: ${mdCode(f.evidence)}`, "");
+      out.push(`#### ${ICON[f.severity]} ${f.ruleId}: ${mdEscape(f.title)}`, "");
+      out.push(`${mdEscape(f.detail)}`, "");
+      out.push(`- Location: ${mdPath(f)}`);
+      out.push(`- Evidence: ${mdCode(f.evidence)}`);
+      if (f.previousEvidence !== undefined) out.push(`- Previously: ${mdCode(f.previousEvidence)}`);
+      if (f.remediation) out.push(`- Fix: ${mdEscape(f.remediation)}`);
+      out.push(`- Fingerprint: \`${f.fingerprint}\``, "");
     }
     out.push("</details>", "");
   }
-  out.push("<details><summary>Agent surface files changed in this PR</summary>", "");
-  for (const c of r.changedSurface) out.push(`- ${c.change}: \`${mdEscape(c.path)}\` (${c.kind})`);
+  out.push("<details><summary>Agent configuration files changed in this PR</summary>", "");
+  for (const c of r.changedSurface) out.push(`- ${c.change}: ${mdCode(c.path)} (${c.kind})${c.from ? ` from ${mdCode(c.from)}` : ""}`);
   out.push("", "</details>", "");
   if (r.resolved.length) out.push(`Resolved: ${r.resolved.length} previously present finding(s). 🎉`, "");
-  out.push(`<sub>trustdiff ${VERSION} · policy read from base branch · deterministic, no code or data leaves the runner</sub>`);
+  out.push(...mdPolicy(r, o));
   return out.join("\n");
 }
 
-export function markdownScan(r: ScanResult): string {
-  const out = ["### trustdiff scan", "", `Surface files: ${r.surface.length}. Findings: **${counts(r.findings)}**.`, ""];
+export function markdownScan(r: ScanResult, o: ReportOptions = {}): string {
+  const out = [COMMENT_MARKER, "### trustdiff scan", "",`Agent config files inspected: ${r.surface.length}. Findings: **${countsText(r.summary)}**.`, ""];
+  out.push(...mdResult(r.findings, o));
   if (r.findings.length) {
-    out.push("| | Rule | Location | Finding |", "|---|---|---|---|");
-    for (const f of r.findings) out.push(`| ${ICON[f.severity]} ${f.severity} | ${f.ruleId} | \`${mdEscape(f.file)}${f.line ? `:${f.line}` : ""}\` | ${mdEscape(f.title)} |`);
+    out.push("| Severity | Rule | Location | Finding |", "|---|---|---|---|");
+    for (const f of r.findings) out.push(`| ${ICON[f.severity]} ${f.severity} | ${f.ruleId} | ${mdPath(f)} | ${mdEscape(f.title)} |`);
+    out.push("");
   }
+  out.push(...mdPolicy(r, o));
   return out.join("\n");
 }
 
@@ -123,8 +246,8 @@ const SARIF_LEVEL: Record<Severity, "error" | "warning" | "note"> = { critical: 
 const SECURITY_SEVERITY: Record<Severity, string> = { critical: "9.5", high: "8.0", medium: "5.5", low: "3.0", info: "0.0" };
 
 export function sarif(findings: Finding[]): string {
-  const rules = new Map<string, Finding>();
-  for (const f of findings) if (!rules.has(f.ruleId)) rules.set(f.ruleId, f);
+  const used = [...new Set(findings.map((f) => f.ruleId))].sort();
+  const ruleIndex = new Map(used.map((id, i) => [id, i]));
   const doc = {
     $schema: "https://json.schemastore.org/sarif-2.1.0.json",
     version: "2.1.0",
@@ -134,58 +257,42 @@ export function sarif(findings: Finding[]): string {
           driver: {
             name: "trustdiff",
             version: VERSION,
-            informationUri: "https://github.com/quptey/trustdiff",
-            rules: [...rules.values()].map((f) => ({
-              id: f.ruleId,
-              name: f.ruleId,
-              shortDescription: { text: RULE_NAMES[f.ruleId] ?? f.ruleId },
-              helpUri: `https://github.com/quptey/trustdiff/blob/main/docs/rules.md#${f.ruleId.toLowerCase()}`,
-              properties: { tags: ["security", "ai-agents"], "security-severity": SECURITY_SEVERITY[f.severity] },
-            })),
+            semanticVersion: VERSION,
+            informationUri: REPO_URL,
+            rules: used.map((id) => {
+              const r = RULES[id];
+              return {
+                id,
+                name: (r?.name ?? id).replace(/[^A-Za-z0-9]+(.)?/g, (_, ch: string | undefined) => (ch ? ch.toUpperCase() : "")).replace(/^./, (x) => x.toUpperCase()),
+                shortDescription: { text: r?.name ?? id },
+                fullDescription: { text: r?.description ?? id },
+                help: { text: r ? `${r.description}\n\nFix: ${r.remediation}` : id, markdown: r ? `${r.description}\n\n**Fix:** ${r.remediation}` : id },
+                helpUri: `${REPO_URL}/blob/main/docs/rules.md#${id.toLowerCase()}`,
+                defaultConfiguration: { level: SARIF_LEVEL[r?.severity ?? "medium"] },
+                properties: { tags: ["security", "ai-agents", r?.category ?? "other"], "security-severity": SECURITY_SEVERITY[r?.severity ?? "medium"] },
+              };
+            }),
           },
         },
         results: findings.map((f) => ({
           ruleId: f.ruleId,
+          ruleIndex: ruleIndex.get(f.ruleId),
           level: SARIF_LEVEL[f.severity],
-          message: { text: `${f.title}. ${f.detail} Evidence: ${f.evidence}` },
+          message: { text: `${f.title}. ${f.detail} Evidence: ${f.evidence}${f.remediation ? ` Fix: ${f.remediation}` : ""}` },
           locations: [
             {
               physicalLocation: {
-                artifactLocation: { uri: f.file },
-                region: { startLine: f.line ?? 1 },
+                artifactLocation: { uri: encodeURI(f.file), uriBaseId: "%SRCROOT%" },
+                // Lines are only reported when trustdiff located them unambiguously.
+                ...(f.line ? { region: { startLine: f.line } } : {}),
               },
             },
           ],
-          partialFingerprints: { trustdiff: f.fingerprint },
-          properties: { severity: f.severity, agent: f.agent },
+          partialFingerprints: { "trustdiff/v1": f.fingerprint },
+          properties: { severity: f.severity, "security-severity": SECURITY_SEVERITY[f.severity], agent: f.agent, ...(f.change ? { change: f.change } : {}) },
         })),
       },
     ],
   };
   return JSON.stringify(doc, null, 2);
 }
-
-export const RULE_NAMES: Record<string, string> = {
-  TD001: "Agent hook executes a command",
-  TD002: "API endpoint or proxy redirected by repository config",
-  TD003: "Environment variable alters executed code or TLS trust",
-  TD004: "Agent-run helper command (apiKeyHelper, statusLine, …)",
-  TD005: "Project MCP servers auto-approved",
-  TD006: "Agent permission prompts or sandbox disabled",
-  TD007: "Over-broad auto-approved permission",
-  TD008: "Third-party plugin source or plugin enabled",
-  TD010: "Local MCP server process",
-  TD011: "MCP server downloads and runs an unpinned package",
-  TD012: "MCP server is an inline shell script",
-  TD013: "Remote MCP server",
-  TD014: "Hard-coded credential in agent config",
-  TD020: "VS Code task runs on folder open",
-  TD021: "Copilot agent tool calls auto-approved",
-  TD023: "Cursor environment command",
-  TD030: "Hidden Unicode in agent instructions",
-  TD031: "Hidden HTML-comment directives in agent instructions",
-  TD032: "Skill bundles an executable script",
-  TD033: "Download-and-execute command in agent instructions",
-  TD040: "trustdiff policy changed",
-  TD050: "Unparseable agent config",
-};

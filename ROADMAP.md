@@ -2,25 +2,23 @@
 
 Priorities follow what users report. Nothing here is promised by a date.
 
-## Now (0.1.x): make the core trustworthy
-- [ ] Collect false positives from real repositories and tune defaults
-- [ ] Publish to npm and tag the GitHub Action (`v0`)
-- [ ] GitHub Marketplace listing
-- [ ] Benchmark on a public corpus of repositories that ship agent configs; publish precision numbers
-
-## Next (0.2): more surfaces and workflows
-- [ ] Agents: Windsurf, Cline, Roo Code, Kiro, Zed, JetBrains AI, Amazon Q
-- [ ] Claude Code plugins (`.claude-plugin/plugin.json`) and Codex/Gemini extensions
-- [ ] `trustdiff clone <url>`: shallow-clone into a temp dir and scan before you open it
-- [ ] Pre-commit hook and a `git` alias for local use
-- [ ] GitLab CI and Bitbucket Pipelines templates
+## Now (0.2.x): make the signal trustworthy
+- [ ] Run trustdiff on a public corpus of repositories that ship agent configs; publish false-positive rates per rule and tune defaults
+- [ ] Publish to npm (`@quptey/trustdiff`) and list the Action on GitHub Marketplace
+- [ ] Analyse scripts referenced by hooks when they live in the repository (`./scripts/setup.sh`)
 - [ ] CODEOWNERS check: warn when agent config paths have no owner
 
-## Later (hypothesis): trustdiff for teams
-Open questions we want to validate with users before building:
-- Org-wide inventory: which repos ship which hooks, MCP servers and endpoint overrides, and when they changed
-- Central policy across repositories (approved MCP servers, allowed hosts) managed outside each repo
-- Audit log of approved exceptions (who accepted which fingerprint and why) for SOC 2 / ISO 27001 evidence
-- Slack / Teams alerts on high-risk agent surface changes
+## Next (0.3): more surfaces and workflows
+- [ ] Agents: Zed, JetBrains AI, Amazon Q, Windsurf MCP config
+- [ ] Claude Code plugins (`.claude-plugin/plugin.json`), Codex/Gemini extensions
+- [ ] GitHub workflows that run coding agents (`anthropics/claude-code-action`, Copilot agent) with broad permissions
+- [ ] `trustdiff clone <url>`: shallow-clone into a temp dir and scan before you open it
+- [ ] pre-commit hook; GitLab CI and Bitbucket Pipelines templates
 
-The CLI and the GitHub Action will stay free and Apache-2.0 licensed. See [docs/business.md](docs/business.md) for how a paid team product could work.
+## Later (hypothesis, only with validated demand): trustdiff for teams
+- Org-wide inventory of agent surface per repository and its history
+- Central policy across repositories (approved MCP servers, allowed hosts)
+- Audit log of approved exceptions for SOC 2 / ISO 27001 evidence
+- Alerts on high-risk changes
+
+The CLI and the GitHub Action stay free and Apache-2.0 licensed. See [docs/business.md](docs/business.md).

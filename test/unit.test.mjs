@@ -239,7 +239,7 @@ test("skills: scripts", () => {
 });
 
 test("unparseable JSON is reported, empty file is not", () => {
-  assert.deepEqual(ids(run(".mcp.json", "{ broken")), ["TD050:low"]);
+  assert.deepEqual(ids(run(".mcp.json", "{ broken")), ["TD050:medium"]);
   assert.deepEqual(ids(run(".mcp.json", "   ")), []);
 });
 

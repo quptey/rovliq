@@ -1,7 +1,10 @@
-export { scan, diff, exceedsThreshold, loadConfig, sortFindings } from "./engine.js";
-export { parseConfig, DEFAULT_CONFIG, CONFIG_FILE } from "./config.js";
-export { WorkTreeSource, GitRefSource } from "./sources.js";
+export { scan, diff, exceedsThreshold, loadConfig, sortFindings, summarize } from "./engine.js";
+export { parseConfig, loadConfigFrom, suppressionReason, defaultConfig, DEFAULT_CONFIG, CONFIG_FILE, CONFIG_FILES, ConfigError } from "./config.js";
+export { WorkTreeSource, GitWorkTreeSource, GitRefSource } from "./sources.js";
 export { collectSurface, classify } from "./surface.js";
 export { analyzeFile } from "./analyzers/index.js";
-export { markdownDiff, markdownScan, sarif, textDiff, textScan, RULE_NAMES } from "./report.js";
+export { analyzePair } from "./analyzers/pair.js";
+export { markdownDiff, markdownScan, sarif, textDiff, textScan, RULE_NAMES, COMMENT_MARKER } from "./report.js";
+export { RULES } from "./rules.js";
+export { parseYaml } from "./yaml.js";
 export { VERSION } from "./version.js";

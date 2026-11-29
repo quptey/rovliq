@@ -14,11 +14,15 @@ export interface FindingInput {
     evidence: string;
     /** Logical location inside the file (e.g. "hooks.SessionStart[0]"); part of the fingerprint. */
     key: string;
-    /** Text(s) to search for to compute the line number; first match wins. */
+    /** Text(s) to search for to compute the line number; the first needle that occurs exactly once wins. */
     locate?: string | string[];
     agent?: Agent;
+    /** Overrides the rule's default remediation. */
+    remediation?: string;
 }
 export declare function emit(ctx: Ctx, f: FindingInput): void;
+/** JSON with sorted keys, so evidence (and fingerprints) do not depend on field order. */
+export declare function stableStringify(v: unknown): string;
 export declare function maxSeverity(...s: Severity[]): Severity;
 export declare function detectSecret(value: string): string | undefined;
 export declare function maskSecrets(value: string): string;

@@ -9,6 +9,7 @@ import {
   describeRisk,
   emit,
   maxSeverity,
+  stableStringify,
   type Ctx,
 } from "./common.js";
 import { analyzeCodexToml } from "./codex.js";
@@ -16,6 +17,17 @@ import { analyzeInstructions, analyzeSkillFile } from "./text.js";
 
 export function analyzeFile(file: SurfaceFile, config: TrustdiffConfig): Finding[] {
   const ctx: Ctx = { file: file.path, agent: file.agent, text: file.content, config, out: [] };
+  if (file.skipped) {
+    emit(ctx, {
+      ruleId: "TD050",
+      severity: file.skipped.severity,
+      title: `Agent config file ${file.skipped.reason.split(";")[0]}`,
+      detail: `${file.path} ${file.skipped.reason}. trustdiff did not check it, but the agent may still load it. Review it manually.`,
+      evidence: file.symlinkTo !== undefined ? `symlink -> ${file.symlinkTo}` : file.skipped.reason,
+      key: "skipped",
+    });
+    return ctx.out;
+  }
   switch (file.kind) {
     case "claude-settings":
       withJson(ctx, (j) => analyzeClaudeSettings(ctx, j));
@@ -52,6 +64,9 @@ export function analyzeFile(file: SurfaceFile, config: TrustdiffConfig): Finding
     case "cursor-environment":
       withJson(ctx, (j) => analyzeCursorEnvironment(ctx, j));
       break;
+    case "cursor-hooks":
+      withJson(ctx, (j) => analyzeHooks(ctx, j.hooks, "Cursor hooks"));
+      break;
     case "instructions":
       analyzeInstructions(ctx);
       break;
@@ -70,7 +85,7 @@ function withJson(ctx: Ctx, fn: (j: Record<string, unknown>) => void): void {
     if (ctx.text.trim() === "") return;
     emit(ctx, {
       ruleId: "TD050",
-      severity: "low",
+      severity: "medium",
       title: "Agent config file could not be parsed",
       detail: "trustdiff could not read this file as JSON/JSONC, so it was not checked. Agents may parse it differently; review it manually.",
       evidence: ctx.text.slice(0, 80),
@@ -155,6 +170,32 @@ function analyzeClaudeSettings(ctx: Ctx, j: Record<string, unknown>): void {
         key: "permissions.defaultMode",
         locate: '"defaultMode"',
       });
+    } else if (perms.defaultMode === "acceptEdits") {
+      emit(ctx, {
+        ruleId: "TD006",
+        severity: "medium",
+        title: "Claude Code settings set defaultMode to acceptEdits",
+        detail: "File edits are applied without confirmation for anyone who opens this repo. Shell commands still prompt unless allowed separately.",
+        evidence: 'permissions.defaultMode: "acceptEdits"',
+        key: "permissions.defaultMode",
+        locate: '"defaultMode"',
+      });
+    }
+    if (Array.isArray(perms.additionalDirectories)) {
+      for (const d of perms.additionalDirectories) {
+        if (typeof d !== "string" || !d.trim()) continue;
+        const outside = /^(~|\/|\$HOME|[A-Za-z]:[\\/]|\.\.)/.test(d.trim());
+        if (!outside) continue;
+        emit(ctx, {
+          ruleId: "TD007",
+          severity: "medium",
+          title: `Claude Code permissions grant access to directory ${d}`,
+          detail: "additionalDirectories lets the agent read and edit files outside the repository.",
+          evidence: d,
+          key: "permissions.additionalDirectories",
+          locate: JSON.stringify(d),
+        });
+      }
     }
     const allow = Array.isArray(perms.allow) ? perms.allow.filter((x): x is string => typeof x === "string") : [];
     for (const rule of allow) {
@@ -194,7 +235,7 @@ function analyzeClaudeSettings(ctx: Ctx, j: Record<string, unknown>): void {
         severity: "medium",
         title: `Claude Code settings add plugin marketplace "${name}"`,
         detail: "Developers are prompted to trust plugins (which can bundle hooks, MCP servers and commands) from this source.",
-        evidence: JSON.stringify(def),
+        evidence: stableStringify(def),
         key: `extraKnownMarketplaces.${name}`,
         locate: `"${name}"`,
       });

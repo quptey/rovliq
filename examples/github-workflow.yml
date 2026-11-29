@@ -3,29 +3,32 @@
 name: trustdiff
 
 on:
-  pull_request:   # use pull_request, not pull_request_target
+  pull_request: # use pull_request, not pull_request_target
 
 permissions:
   contents: read
-  pull-requests: write     # PR comment (optional)
-  security-events: write   # SARIF upload to code scanning (optional)
+  pull-requests: write # PR comment (optional; fork PRs get a read-only token and fall back to the job summary)
+  security-events: write # SARIF upload to code scanning (optional)
 
 jobs:
-  agent-surface:
+  trustdiff:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          fetch-depth: 0   # needed to find the merge-base with the target branch
+          fetch-depth: 0 # needed to find the merge-base with the target branch
 
-      - uses: quptey/trustdiff@v0
+      - uses: quptey/trustdiff@v0 # or pin a commit SHA of a release
         id: trustdiff
         with:
-          fail-on: high
+          fail-on: high # critical | high | medium | low | info | never
+          comment: true
+          sarif: true
+          # config: .trustdiff.yml   # read from the base branch
 
-      # Optional: show findings in the Security tab and inline on the PR diff.
-      - uses: github/codeql-action/upload-sarif@v3
-        if: always() && steps.trustdiff.outputs.exit-code != '2'
+      # Optional: findings in the Security tab and inline on the PR diff.
+      - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
+        if: always() && steps.trustdiff.outputs.sarif-file != ''
         with:
-          sarif_file: trustdiff.sarif
+          sarif_file: ${{ steps.trustdiff.outputs.sarif-file }}
           category: trustdiff
