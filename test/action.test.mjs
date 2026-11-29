@@ -163,7 +163,8 @@ async function runStep(step, ctx, cwd) {
   }
   // Async: the mock GitHub server lives in this process and must keep serving while the step runs.
   const r = await new Promise((resolve) => {
-    const child = spawn("bash", ["-c", step.run], { cwd, env });
+    // Same flags GitHub uses for `shell: bash` (bash --noprofile --norc -eo pipefail {0}).
+    const child = spawn("bash", ["--noprofile", "--norc", "-eo", "pipefail", "-c", step.run], { cwd, env });
     let stdout = "";
     let stderr = "";
     child.stdout.on("data", (d) => (stdout += d));

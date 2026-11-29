@@ -117,6 +117,8 @@ runs:
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
         INPUT_CONFIG: ${{ inputs.config }}
       run: |
+        # GitHub runs this with `bash -e`; trustdiff exits 1 when it finds something, so -e must be off here.
+        set +e
         set -uo pipefail
         md="$RUNNER_TEMP/trustdiff.md"
         json="$RUNNER_TEMP/trustdiff.json"
