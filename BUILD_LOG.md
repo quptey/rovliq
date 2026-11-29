@@ -40,3 +40,34 @@
 - Owner set to `quptey` in all URLs (from the founder's GitHub account).
 - Landing page published as a private claude.ai artifact (preview); not deployed to a public domain.
 - No real users, no interviews, no payment evidence yet.
+
+## 2026-11-30 — day 2: audit and 0.2.0
+
+### Phase 1 — audit
+- Verified the claims of day 1 by running them: 35/35 tests pass, typecheck passes, CLI works. Found 19 bugs including two evasion bugs (symlinked and oversized/NUL-padded agent files skipped silently) and no detection of removed restrictions. Details: AUDIT_REPORT.md.
+- Naming: GitHub `quptey/trustdiff` free; **npm `trustdiff` taken by an unrelated project**; several "trustdiff" repos in the same space. Decision: keep the repo/Action name, scoped npm package `@quptey/trustdiff`, recommend a rename before wide launch (NAMING.md).
+
+### Phase 2 — competitors
+- Read primary sources for CodeGate, Snyk Agent Scan, Microsoft APM, Cisco DefenseClaw, DiffGate. None states a PR/base-vs-head mode for agent config; Snyk requires a token and sends data to its API. COMPETITIVE_ANALYSIS.md.
+
+### Phases 3–8 — implementation
+- Rule catalogue in code (src/rules.ts), remediation for every finding; TD009 removed restrictions; TD034 context-aware injection directives; Cursor hooks and more instruction locations.
+- Sources: symlink-aware listing, oversize/binary reporting, git-ignored files excluded from diffs, batched `git cat-file` (10 s → 0.9 s on 300 agent files), hardened git invocation.
+- Diff engine: renames, deletions, changed-vs-added with previous value.
+- Policy: strict YAML subset, per-rule settings, allowlist with reason + expiry, suppressed findings and warnings in reports.
+- CLI: `scan --base`, `--strict`, `--config`, `--json`, `explain`.
+- Action: PR base SHA, shallow fetch, annotations, Node comment client (author check, pagination, size limit), fork handling, more inputs/outputs.
+- Reports: why/fix, PASSED/FAILED, JSON schema, SARIF without fabricated lines.
+
+### Phases 9–12 — demos, tests, docs, CI
+- 5 demo scenarios recorded from the real CLI (examples/demos/), checked by `run-demos.mjs --check`.
+- 191 tests (190 pass, 1 skipped on Windows). TEST_REPORT.md.
+- Docs: README (20 sections), docs/{installation,cli,github-action,rules,configuration,architecture,security-model,privacy,troubleshooting,limitations}.md; generated rules reference; documented commands executed by scripts/check-docs.mjs.
+- CI matrix Linux/Windows/macOS × Node 20/22/24, security lint, audit, pack smoke test, Action self-test; release workflow; actions pinned by SHA.
+- Landing page: removed `npx trustdiff` (would run the other npm package), updated versions.
+
+### Phase 13 — publication: blocked
+- No GitHub CLI and the built-in browser is not signed in to GitHub; passwords are not entered by the agent. Everything is committed locally. RELEASE_REPORT.md has the exact steps.
+
+### Phases 15–16 — launch prep
+- Show HN, Reddit, Product Hunt, X, LinkedIn, Dev.to drafts (docs/launch.md); 30-contact selection sheet and messages (docs/outreach.md); 15-question interview script, paid-feature research and pilot offer (docs/business.md). Nothing has been sent or posted.

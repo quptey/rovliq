@@ -1,0 +1,56 @@
+# Release report — v0.2.0
+
+Status on 2026-11-30: **ready locally, not published.**
+
+| Step | Status |
+|---|---|
+| Git status clean, history preserved (5 commits from 0.1.0 + new commits on `main`) | done |
+| Secret scan of tracked files (token formats, private keys, npm tokens) | done — only detection-pattern definitions match |
+| Personal data in commits | commits authored as `quptey <295519718+quptey@users.noreply.github.com>` (GitHub no-reply address) |
+| License | Apache-2.0 (`LICENSE`) |
+| Dependencies | 0 runtime; dev: typescript, @types/node, ajv, ajv-draft-04 (`npm audit` runs in CI) |
+| Workflows | `ci.yml`, `release.yml`; third-party actions pinned by commit SHA |
+| README / docs | complete; documented commands verified by `scripts/check-docs.mjs` |
+| npm naming | `trustdiff` taken by another project → `@quptey/trustdiff` planned; not published |
+| Git remote | none configured yet |
+| GitHub authorisation | **missing** — no `gh` CLI, and the built-in browser is not signed in to GitHub |
+| GitHub repository | **does not exist yet** (`https://github.com/quptey/trustdiff` → 404) |
+| CI on GitHub | not run yet |
+| GitHub Release | not created |
+| npm package | not published |
+
+## Exact steps to publish (founder, ~10 minutes)
+
+Option A — let the agent finish it: sign in to GitHub in the app's built-in browser, then ask the agent to continue. It will create the empty public repository `quptey/trustdiff`, push `main`, watch CI, and tag the release after CI is green.
+
+Option B — yourself, from this folder:
+
+```bash
+# 1. Create an EMPTY public repository named trustdiff at https://github.com/new
+#    (no README, no license, no .gitignore)
+
+# 2. Push
+git remote add origin https://github.com/quptey/trustdiff.git
+git push -u origin main
+
+# 3. Wait for the "ci" workflow to be green (Actions tab). Fix anything platform-specific.
+
+# 4. Release (creates the GitHub Release from CHANGELOG.md and the moving tag v0)
+git tag -a v0.2.0 -m "trustdiff v0.2.0"
+git push origin v0.2.0
+
+# 5. Optional npm: create/confirm the npm account "quptey" with 2FA, add an
+#    automation token as the repository secret NPM_TOKEN, then re-run the release job
+#    (or: npm publish --access public from a clean checkout).
+```
+
+## Verification after publishing
+
+- [ ] README renders; links to docs work
+- [ ] `ci` workflow green on all matrix jobs, including the `action` job
+- [ ] Release `v0.2.0` exists; tag `v0` points to it
+- [ ] `npx --yes github:quptey/trustdiff --version` prints `0.2.0`
+- [ ] A test PR changing `.claude/settings.json` gets one comment, which is updated (not duplicated) after a second commit; job summary and SARIF present
+- [ ] A PR from a fork gets the job summary and a notice, no failed comment step
+
+Nothing above is marked done until it is observed on GitHub.

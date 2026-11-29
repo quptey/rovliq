@@ -115,7 +115,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     <h1>See what a pull request lets your AI&nbsp;agent execute.</h1>
     <p class="lede">trustdiff reviews the agent config in a PR, including <code>.claude/settings.json</code>, <code>.mcp.json</code>, <code>AGENTS.md</code>, VS Code tasks and Codex settings. It comments only on what the change adds: hooks, MCP servers, endpoint overrides, auto-approvals and hidden instructions.</p>
     <div class="cta">
-      <div class="cmd mono" aria-label="Install command"><span id="cmd">npx trustdiff diff --base main</span><button type="button" data-copy="cmd">Copy</button></div>
+      <div class="cmd mono" aria-label="Install command"><span id="cmd">npx --yes github:quptey/trustdiff diff --base main</span><button type="button" data-copy="cmd">Copy</button></div>
       <a class="btn primary" href="https://github.com/quptey/trustdiff">View on GitHub</a>
       <a class="btn ghost" href="#install">Add the GitHub Action</a>
     </div>
@@ -187,7 +187,7 @@ jobs:
   agent-surface:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with: { fetch-depth: 0 }
       - uses: quptey/trustdiff@v0
         with:
@@ -197,11 +197,11 @@ jobs:
       <div>
         <h3>On your machine</h3>
         <p>Check a repo you just cloned before opening it in an agent, or review a branch:</p>
-        <pre id="local">npx trustdiff scan ./cloned-repo
-npx trustdiff diff --base origin/main
-npx trustdiff diff --base main --head feature-x \
+        <pre id="local">npx --yes github:quptey/trustdiff scan ./cloned-repo
+npx --yes github:quptey/trustdiff diff --base origin/main
+npx --yes github:quptey/trustdiff diff --base main --head feature-x \
   --sarif out.sarif --markdown out.md</pre>
-        <div class="copyrow"><span class="mono" style="font-size:13px;color:var(--mute)">Node ≥ 18 · exit 1 on findings</span><button type="button" data-copy="local">Copy</button></div>
+        <div class="copyrow"><span class="mono" style="font-size:13px;color:var(--mute)">Node ≥ 20 · exit 1 on findings</span><button type="button" data-copy="local">Copy</button></div>
         <p style="margin-top:18px;color:var(--mute);font-size:15px">No LLM, no network, no telemetry. trustdiff never executes repository content.</p>
       </div>
     </div>
@@ -229,7 +229,7 @@ npx trustdiff diff --base main --head feature-x \
     <details><summary>Will it block legitimate changes?</summary><p>By default the check fails on high and critical findings. Benign hooks such as a formatter are reported as medium. Once a change is reviewed, add its fingerprint to <code>.trustdiff.json</code> on the base branch. If the value changes later, it is reported again.</p></details>
     <details><summary>Does it judge whether instructions are malicious?</summary><p>Only hidden content: invisible Unicode, directives inside HTML comments, and download-and-execute lines. Judging plain-text intent needs a human or a semantic scanner.</p></details>
     <details><summary>How is this different from Snyk or Cisco skill scanners?</summary><p>Those tools analyse the content of skills and MCP tools. trustdiff tracks what a repository tells agents to execute and trust, and how a pull request changes it. They work well together.</p></details>
-    <details><summary>Is it production-ready?</summary><p>It is v0.1. The tests cover every rule with positive and negative cases, but real-world configs will find gaps. Please report false positives.</p></details>
+    <details><summary>Is it production-ready?</summary><p>It is v0.2, pre-1.0. 190 automated tests cover every rule with positive, negative and edge cases, the CLI on real git repositories and the GitHub Action steps, but real-world configs will still find gaps. Please report false positives.</p></details>
   </div>
 </section>
 

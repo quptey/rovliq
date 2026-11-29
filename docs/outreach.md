@@ -66,3 +66,24 @@
 4. What do you use today (CODEOWNERS, Snyk, Socket, nothing)?
 5. If a tool showed you every agent surface change across all repos, who in your company would look at it, and how often?
 6. What would make you pay for that? What budget line would it come from?
+
+(The full 15-question script is in [business.md](business.md#customer-interview-script-15-questions).)
+
+## The first 30 personal contacts — selection sheet
+
+No names are invented here. The founder fills the "who" column from the public sources in each row (GitHub code search needs a signed-in account), checks that the person is reachable publicly and that contacting them is appropriate, runs trustdiff on their public repo **locally** first, and sends at most one personal message (templates above). Track replies; never follow up more than once.
+
+| # | Segment | Source / query | Selection criterion | Who (fill in) | Status |
+|---|---|---|---|---|---|
+| 1–3 | Maintainers with committed hooks | `path:.claude/settings.json "SessionStart"` | active repo (commit < 30 days), ≥ 50 stars | | |
+| 4–6 | Maintainers with MCP via npx | `path:.mcp.json "npx"` | ≥ 3 contributors (so PR review matters) | | |
+| 7–8 | Cursor MCP / rules users | `path:.cursor/mcp.json`, `path:.cursor/rules` | org-owned repo | | |
+| 9–10 | Copilot auto-approve / tasks | `path:.vscode/settings.json "chat.tools"`, `path:.vscode/tasks.json "folderOpen"` | public team repo | | |
+| 11–12 | Codex users | `path:.codex/config.toml` | any setting besides defaults | | |
+| 13–14 | Gemini CLI users | `path:.gemini/settings.json` | hooks or mcpServers present | | |
+| 15–17 | Large AGENTS.md / CLAUDE.md monorepos | `filename:AGENTS.md` in org repos | ≥ 10 contributors | | |
+| 18–20 | Authors of articles on agent-config attacks | dev.to / blogs on CVE-2025-59536, CVE-2026-21852, Cursor CVE-2026-26268 | wrote in the last 6 months | | |
+| 21–22 | People who filed CI/false-positive issues on adjacent scanners | snyk/agent-scan, jonathansantilli/codegate issue trackers | asked for CI/PR integration | | |
+| 23–24 | Maintainers of adjacent OSS (partners) | codegate, microsoft/apm, Cisco scanners | open to interop (SARIF, docs links) | | |
+| 25–27 | Tech leads / CTOs at companies with agent config in several public repos | GitHub org pages with ≥ 3 repos containing `.claude/` or `AGENTS.md` | 10–200 developers | | |
+| 28–30 | DevSecOps / AppSec engineers active in OWASP GenAI Security Project | project Slack / public talks | works on AI agent security | | |

@@ -1,20 +1,24 @@
 # TODO (real remaining work only)
 
-## Before publishing (founder, ~30 min)
-- [ ] Create an empty public repo `quptey/trustdiff` (no README/license), then push `main` (docs/PUBLISH.md)
-- [ ] Check that CI is green on Node 18/20/22; fix anything Node-18 specific
-- [ ] Enable private vulnerability reporting and Discussions in repo settings
-- [ ] Check `npm view trustdiff`; if the name is taken, rename the package (keep the CLI name if possible)
-- [ ] `npm publish --access public` (with 2FA), then tag `v0.1.0` and move tag `v0` for the Action
-- [ ] Create GitHub Release v0.1.0 from CHANGELOG
+## Blocked on the founder
+- [ ] Sign in to GitHub (or create an empty public repo `quptey/trustdiff` without README/license) so `main` can be pushed — see RELEASE_REPORT.md
+- [ ] Decide the name: keep `trustdiff` or rename before wide launch (NAMING.md)
+- [ ] npm: create/confirm the npm account `quptey` (2FA), add an `NPM_TOKEN` repository secret if npm publishing from CI is wanted
+- [ ] Repo settings: enable private vulnerability reporting, Discussions; protect `main`; add topics
 
-## Product (next 2 weeks, driven by feedback)
-- [ ] Run trustdiff on 200 public repos found via code search; record false positives; tune defaults
-- [ ] Verify whether codegate / onopen / others already offer a PR diff mode; update docs/business.md
-- [ ] `trustdiff clone <url>` (scan before opening)
-- [ ] GitLab CI template
-- [ ] More agents: Windsurf, Cline, Roo, Kiro (beyond MCP), Zed
+## After the first push
+- [ ] CI green on Linux/Windows/macOS, Node 20/22/24 (fix anything platform-specific)
+- [ ] Open a test PR that changes `.claude/settings.json` — confirm the comment is created, then updated on a second commit, job summary and annotations appear, SARIF uploads
+- [ ] Test PR from a fork — confirm the comment is skipped with a notice and the summary is present
+- [ ] Verify `npx --yes github:quptey/trustdiff --version`
+- [ ] Tag `v0.2.0` → release workflow creates the Release and moves `v0`; update TEST_REPORT/RELEASE_REPORT with the real results
 
-## Validation (in parallel)
-- [ ] 15 conversations with maintainers / tech leads (docs/outreach.md)
-- [ ] Show HN after ≥10 external users have tried it and the top false positives are fixed
+## Product (driven by feedback)
+- [ ] Run trustdiff on ≥ 100 public repositories that ship agent config; record false positives per rule; tune defaults
+- [ ] Analyse in-repo scripts referenced by hooks
+- [ ] CODEOWNERS check for agent paths
+- [ ] `trustdiff clone <url>`; GitLab CI template; more agents (Zed, JetBrains AI, Amazon Q, Windsurf MCP)
+
+## Validation (in parallel, by the founder personally)
+- [ ] Fill the 30-contact sheet in docs/outreach.md; 15 interviews with the script in docs/business.md
+- [ ] Show HN / Reddit only after ≥ 10 external users tried it and the top false positives are fixed

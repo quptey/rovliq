@@ -33,6 +33,6 @@ A distinct name avoids the collision permanently and makes search/SEO work. Cand
 | **hookdiff** | free | 1 | memorable, but undersells MCP / permissions |
 | **trustsurface** | free | 1 | keeps "trust"; less collision with "trustdiff" |
 
-My recommendation: **agent-surface-diff** (CLI alias `asd` is too generic, keep `agent-surface-diff` / short binary `asdiff`) or **agentpermdiff**. Renaming touches: `package.json` name/bin, `action.yml` name, README/docs URLs, `src/report.ts` `REPO_URL`, `src/cli.ts` docs URL, SARIF `informationUri`, issue templates, workflows. All are covered by a search for `quptey/trustdiff` and `trustdiff`. Domain and social handles were not checked (not needed for an OSS CLI).
+My recommendation: **agent-surface-diff** (it names the concept the tool is built around) or **agentpermdiff** (shorter). Renaming touches: `package.json` name/bin, `action.yml` name, README/docs URLs, `src/report.ts` `REPO_URL`, `src/cli.ts` docs URL, SARIF `informationUri`, issue templates, workflows. All are covered by a search for `quptey/trustdiff` and `trustdiff`. Domain and social handles were not checked (not needed for an OSS CLI).
 
 **Decision owner:** the founder. Until a decision is made, the code stays `trustdiff`.
