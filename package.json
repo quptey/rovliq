@@ -1,0 +1,53 @@
+{
+  "name": "trustdiff",
+  "version": "0.1.0",
+  "description": "See what a pull request lets AI coding agents execute. Diff-aware review of hooks, MCP servers, endpoint overrides, auto-approvals and hidden instructions for Claude Code, Cursor, Copilot, Codex and Gemini CLI.",
+  "type": "module",
+  "bin": {
+    "trustdiff": "dist/cli.js"
+  },
+  "main": "dist/index.js",
+  "types": "dist/index.d.ts",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "files": [
+    "dist",
+    "README.md",
+    "LICENSE",
+    "CHANGELOG.md"
+  ],
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json && chmod +x dist/cli.js",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "npm run build && node --test test/*.test.mjs",
+    "prepublishOnly": "npm test"
+  },
+  "keywords": [
+    "ai-agents",
+    "security",
+    "mcp",
+    "claude-code",
+    "cursor",
+    "copilot",
+    "codex",
+    "supply-chain",
+    "pull-request",
+    "github-action",
+    "sarif"
+  ],
+  "license": "Apache-2.0",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/OWNER/trustdiff.git"
+  },
+  "homepage": "https://github.com/OWNER/trustdiff#readme",
+  "bugs": "https://github.com/OWNER/trustdiff/issues",
+  "devDependencies": {
+    "@types/node": "^22.10.0",
+    "typescript": "^5.7.0"
+  }
+}
