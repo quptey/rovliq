@@ -1,0 +1,24 @@
+name: Bug report
+description: trustdiff crashed, printed something wrong, or the Action failed
+labels: [bug]
+body:
+  - type: input
+    id: version
+    attributes:
+      label: trustdiff version
+      placeholder: "trustdiff --version"
+    validations:
+      required: true
+  - type: input
+    id: env
+    attributes:
+      label: Environment
+      placeholder: "Node 22, Ubuntu 24.04, GitHub Actions / local"
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: Command you ran, what you expected, what you got. Redact secrets.
+      render: text
+    validations:
+      required: true

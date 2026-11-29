@@ -1,0 +1,27 @@
+name: Missed surface / new agent format
+description: An agent setting that runs code, changes endpoints or auto-approves actions, and trustdiff doesn't report it
+labels: [detection]
+body:
+  - type: input
+    id: agent
+    attributes:
+      label: Agent / tool and version
+      placeholder: "Claude Code 2.x, Cursor 2.x, Windsurf ..."
+    validations:
+      required: true
+  - type: textarea
+    id: example
+    attributes:
+      label: Minimal example file (path + content)
+      render: text
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the agent's documentation for this setting
+  - type: dropdown
+    id: security
+    attributes:
+      label: Is this a security bypass of an existing rule?
+      options: ["No, new surface", "Yes, please treat as security-relevant"]

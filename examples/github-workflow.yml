@@ -1,0 +1,31 @@
+# .github/workflows/trustdiff.yml
+# Reviews every pull request for changes to what AI coding agents will execute or trust.
+name: trustdiff
+
+on:
+  pull_request:   # use pull_request, not pull_request_target
+
+permissions:
+  contents: read
+  pull-requests: write     # PR comment (optional)
+  security-events: write   # SARIF upload to code scanning (optional)
+
+jobs:
+  agent-surface:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0   # needed to find the merge-base with the target branch
+
+      - uses: OWNER/trustdiff@v0
+        id: trustdiff
+        with:
+          fail-on: high
+
+      # Optional: show findings in the Security tab and inline on the PR diff.
+      - uses: github/codeql-action/upload-sarif@v3
+        if: always() && steps.trustdiff.outputs.exit-code != '2'
+        with:
+          sarif_file: trustdiff.sarif
+          category: trustdiff

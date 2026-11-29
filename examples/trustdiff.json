@@ -1,0 +1,17 @@
+{
+  // Copy to .trustdiff.json in your repository root.
+  // In `diff` mode this file is always read from the BASE branch,
+  // so a pull request cannot relax its own policy.
+
+  // Fail the check at this severity or above.
+  "failOn": "high",
+
+  // Endpoint overrides (ANTHROPIC_BASE_URL, HTTPS_PROXY, …) to these hosts are expected.
+  "allowHosts": ["llm-gateway.internal.example.com", "*.corp.example.com"],
+
+  // Reviewed exceptions. Match by rule, path glob and/or fingerprint.
+  "ignore": [
+    { "rule": "TD010", "path": ".mcp.json", "reason": "Local MCP servers are reviewed via CODEOWNERS" },
+    { "fingerprint": "dcfd2ac1e696d63b", "reason": "prettier PostToolUse hook, reviewed 2026-11-29" }
+  ]
+}
