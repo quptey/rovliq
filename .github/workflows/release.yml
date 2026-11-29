@@ -48,7 +48,7 @@ jobs:
         run: |
           pre=""
           case "$TAG" in v0.*|*-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" --title "rovliq $TAG" --notes-file "$RUNNER_TEMP/notes.md" $pre --verify-tag
+          gh release create "$TAG" --title "ROVLIQ $TAG" --notes-file "$RUNNER_TEMP/notes.md" $pre --verify-tag
       - name: Move the major version tag
         env:
           TAG: ${{ github.ref_name }}

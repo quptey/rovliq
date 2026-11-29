@@ -1,6 +1,6 @@
 # Launch content (drafts — nothing has been posted)
 
-Rules: post only after the repository is public, CI is green and the v0.2.0 release exists. One post per community, answer every comment, never ask for stars, no sock puppets, follow each community's self-promotion rules. Every claim below is backed by the repository (README, TEST_REPORT.md, examples/demos/). Never write `npx rovliq` — that npm name belongs to another project.
+Rules: post only after the repository is public, CI is green and the v0.2.1 release exists. One post per community, answer every comment, never ask for stars, no sock puppets, follow each community's self-promotion rules. Every claim below is backed by the repository (README, TEST_REPORT.md, examples/demos/). Never write `npx trustdiff` (that npm name belongs to an unrelated project) or `npx rovliq` (not published yet); use `npx --yes github:quptey/rovliq` until `@quptey/rovliq` is on npm.
 
 ---
 
@@ -67,7 +67,7 @@ What I'd like to learn: which findings would you actually block a merge on, and 
 
 Most teams now have AI coding agents that read configuration from the repository: which commands run automatically, which MCP servers start, which API endpoint is used, which instructions the agent trusts. A one-line change to one of those files can change what every developer's agent does — and these files rarely get a careful review.
 
-I've released ROVLIQ 0.2, an open-source GitHub Action and CLI that reviews pull requests for exactly this: new hooks, new or unpinned MCP servers, wider permissions, removed restrictions, endpoint overrides, hidden or injected instructions. It reports only what the PR changes, explains why it matters and how to fix it, and reads its policy from the base branch so a PR cannot relax its own checks. It runs locally, sends no data anywhere, and needs no account.
+I've released ROVLIQ 0.2.1 (formerly trustdiff), an open-source GitHub Action and CLI that reviews pull requests for exactly this: new hooks, new or unpinned MCP servers, wider permissions, removed restrictions, endpoint overrides, hidden or injected instructions. It reports only what the PR changes, explains why it matters and how to fix it, and reads its policy from the base branch so a PR cannot relax its own checks. It runs locally, sends no data anywhere, and needs no account.
 
 If your team uses Claude Code, Cursor, Copilot, Codex or Gemini CLI, I'd value 20 minutes of feedback on what you'd want such a check to block. Link in the first comment.
 
