@@ -134,12 +134,12 @@ export function sarif(findings: Finding[]): string {
           driver: {
             name: "trustdiff",
             version: VERSION,
-            informationUri: "https://github.com/OWNER/trustdiff",
+            informationUri: "https://github.com/quptey/trustdiff",
             rules: [...rules.values()].map((f) => ({
               id: f.ruleId,
               name: f.ruleId,
               shortDescription: { text: RULE_NAMES[f.ruleId] ?? f.ruleId },
-              helpUri: `https://github.com/OWNER/trustdiff/blob/main/docs/rules.md#${f.ruleId.toLowerCase()}`,
+              helpUri: `https://github.com/quptey/trustdiff/blob/main/docs/rules.md#${f.ruleId.toLowerCase()}`,
               properties: { tags: ["security", "ai-agents"], "security-severity": SECURITY_SEVERITY[f.severity] },
             })),
           },

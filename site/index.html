@@ -107,7 +107,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
 <body>
 <nav aria-label="Main">
   <a class="logo" href="#top"><svg width="22" height="22" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 6v6c0 5 3.8 9.4 9 10 5.2-.6 9-5 9-10V6z" fill="#e6f5c8"/><path d="M8 12h8M12 8v8" stroke="#00463c" stroke-width="2.4" stroke-linecap="round"/></svg>trustdiff</a>
-  <div class="links"><a href="#problem">Problem</a><a href="#compare">Compare</a><a href="#install">Install</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="https://github.com/OWNER/trustdiff">GitHub</a></div>
+  <div class="links"><a href="#problem">Problem</a><a href="#compare">Compare</a><a href="#install">Install</a><a href="#pricing">Pricing</a><a href="#faq">FAQ</a><a href="https://github.com/quptey/trustdiff">GitHub</a></div>
 </nav>
 
 <header class="hero band" id="top">
@@ -116,7 +116,7 @@ footer .wrap{display:flex;flex-wrap:wrap;gap:12px 28px;justify-content:space-bet
     <p class="lede">trustdiff reviews the agent config in a PR, including <code>.claude/settings.json</code>, <code>.mcp.json</code>, <code>AGENTS.md</code>, VS Code tasks and Codex settings. It comments only on what the change adds: hooks, MCP servers, endpoint overrides, auto-approvals and hidden instructions.</p>
     <div class="cta">
       <div class="cmd mono" aria-label="Install command"><span id="cmd">npx trustdiff diff --base main</span><button type="button" data-copy="cmd">Copy</button></div>
-      <a class="btn primary" href="https://github.com/OWNER/trustdiff">View on GitHub</a>
+      <a class="btn primary" href="https://github.com/quptey/trustdiff">View on GitHub</a>
       <a class="btn ghost" href="#install">Add the GitHub Action</a>
     </div>
 
@@ -189,7 +189,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: OWNER/trustdiff@v0
+      - uses: quptey/trustdiff@v0
         with:
           fail-on: high</pre>
         <div class="copyrow"><span class="mono" style="font-size:13px;color:var(--mute)">Upload SARIF for inline annotations, see examples/</span><button type="button" data-copy="wf">Copy</button></div>
@@ -217,7 +217,7 @@ npx trustdiff diff --base main --head feature-x \
       <div class="plan"><span class="tag later">Exploring</span><h3>Team</h3><div class="price">Pilot <small>price not set</small></div><ul><li>Agent surface inventory across all repos</li><li>One central policy for approved MCP servers and hosts</li><li>Exception log for audits</li><li>Slack alerts on critical changes</li></ul></div>
       <div class="plan"><span class="tag later">Exploring</span><h3>Business</h3><div class="price">Talk to us</div><ul><li>SSO and audit export</li><li>GitLab support</li><li>Longer history</li></ul></div>
     </div>
-    <p style="margin-top:18px">Want an org-wide view? Open a discussion on <a href="https://github.com/OWNER/trustdiff/discussions">GitHub</a> and say what you'd need. Early pilots shape what gets built.</p>
+    <p style="margin-top:18px">Want an org-wide view? Open a discussion on <a href="https://github.com/quptey/trustdiff/discussions">GitHub</a> and say what you'd need. Early pilots shape what gets built.</p>
   </div>
 </section>
 
@@ -236,7 +236,7 @@ npx trustdiff diff --base main --head feature-x \
 <footer class="band">
   <div class="wrap">
     <span><strong style="color:#fff">trustdiff</strong> · Apache-2.0 · open source</span>
-    <span>Contact: open an issue or discussion on <a href="https://github.com/OWNER/trustdiff/issues">GitHub</a>. Security reports: <a href="https://github.com/OWNER/trustdiff/security">private advisory</a>.</span>
+    <span>Contact: open an issue or discussion on <a href="https://github.com/quptey/trustdiff/issues">GitHub</a>. Security reports: <a href="https://github.com/quptey/trustdiff/security">private advisory</a>.</span>
   </div>
 </footer>
 

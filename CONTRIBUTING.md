@@ -9,7 +9,7 @@ Thanks for helping. The most valuable contributions right now are:
 ## Development
 
 ```bash
-git clone https://github.com/OWNER/trustdiff && cd trustdiff
+git clone https://github.com/quptey/trustdiff && cd trustdiff
 npm install
 npm test          # builds and runs all tests (node:test, no extra deps)
 node dist/cli.js scan path/to/repo

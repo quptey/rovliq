@@ -23,7 +23,7 @@ A few design choices I'd love feedback on:
 
 It's v0.1, so there will be false positives and missed formats. Real-world configs that break it are the most useful thing you could send me.
 
-Repo: https://github.com/OWNER/trustdiff
+Repo: https://github.com/quptey/trustdiff
 
 ---
 
@@ -55,7 +55,7 @@ What I'd like to learn: which of these findings would you actually want to block
 >
 > I built trustdiff: a free CLI + GitHub Action that shows only what a PR changes in what your AI agents execute. Claude Code, Cursor, Copilot, Codex, Gemini CLI.
 >
-> github.com/OWNER/trustdiff
+> github.com/quptey/trustdiff
 
 ---
 

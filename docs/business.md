@@ -45,7 +45,7 @@ Rules for pricing:
 
 | Metric | How to measure (privacy-preserving) |
 |---|---|
-| Installs | npm weekly downloads; GitHub "Used by" / code search for `uses: OWNER/trustdiff` |
+| Installs | npm weekly downloads; GitHub "Used by" / code search for `uses: quptey/trustdiff` |
 | Activation | Repos where the Action ran on ≥1 PR that changed agent surface (visible only via public repos or users who tell us; **no telemetry in the CLI**) |
 | Weekly active repos | Public repos with a trustdiff run in the last 7 days (GitHub code search + Actions badges), plus Team-plan app data |
 | Retention | Repos still running the Action 4 weeks after adding it |

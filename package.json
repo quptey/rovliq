@@ -42,10 +42,10 @@
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/OWNER/trustdiff.git"
+    "url": "git+https://github.com/quptey/trustdiff.git"
   },
-  "homepage": "https://github.com/OWNER/trustdiff#readme",
-  "bugs": "https://github.com/OWNER/trustdiff/issues",
+  "homepage": "https://github.com/quptey/trustdiff#readme",
+  "bugs": "https://github.com/quptey/trustdiff/issues",
   "devDependencies": {
     "@types/node": "^22.10.0",
     "typescript": "^5.7.0"

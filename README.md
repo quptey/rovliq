@@ -68,7 +68,7 @@ npm install -g trustdiff
 From source:
 
 ```bash
-git clone https://github.com/OWNER/trustdiff && cd trustdiff
+git clone https://github.com/quptey/trustdiff && cd trustdiff
 npm install && npm run build
 node dist/cli.js scan /path/to/repo
 ```
@@ -102,7 +102,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0 }
-      - uses: OWNER/trustdiff@v0
+      - uses: quptey/trustdiff@v0
         with:
           fail-on: high
 ```
@@ -170,7 +170,7 @@ Library use (`import { diff, scan, WorkTreeSource, GitRefSource } from "trustdif
 - Instruction-file checks look for *hidden* content and download-and-execute lines. They do **not** judge whether plain-text instructions are malicious; that needs a human or a semantic scanner.
 - User-level config (`~/.claude/settings.json`, IDE global settings) is out of scope; trustdiff reviews what a repository ships.
 - The Codex TOML reader understands only the keys trustdiff checks; it is not a general TOML parser.
-- Agents change their config formats often. If you find a gap, please [open an issue](https://github.com/OWNER/trustdiff/issues/new/choose).
+- Agents change their config formats often. If you find a gap, please [open an issue](https://github.com/quptey/trustdiff/issues/new/choose).
 
 ## Architecture
 
