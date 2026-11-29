@@ -1,8 +1,7 @@
 # TODO (real remaining work only)
 
 ## Before publishing (founder, ~30 min)
-- [ ] `scripts/set-owner.sh <your-github-login>` then `npm run build`, commit
-- [ ] `gh auth login` and create the public repo, push `main` (commands in docs/PUBLISH.md)
+- [ ] Create an empty public repo `quptey/trustdiff` (no README/license), then push `main` (docs/PUBLISH.md)
 - [ ] Check that CI is green on Node 18/20/22; fix anything Node-18 specific
 - [ ] Enable private vulnerability reporting and Discussions in repo settings
 - [ ] Check `npm view trustdiff`; if the name is taken, rename the package (keep the CLI name if possible)

@@ -34,8 +34,9 @@
 - YAML (action, workflows, issue templates) and JSON validated. Landing page rendered at 1280 px and 375 px with no horizontal overflow.
 
 ### Not done / blockers
-- **GitHub publication blocked**: `gh auth status` reports the token in `GH_TOKEN` is invalid, and the build environment has no outbound network for git push. The repository is committed locally and ready to push.
+- **GitHub publication blocked**: `gh auth status` reports the token in `GH_TOKEN` is invalid, so a new repository cannot be created from this environment. The session's GitHub connection can push only to repositories that already exist (`quptey/trustdiff` does not). Once the founder creates an empty public `quptey/trustdiff`, it can be pushed from here. Everything is committed locally.
 - npm publish not done (needs founder's npm account; also verify the name).
 - CI has not run on GitHub yet (only locally on Node 22). Node 18/20 compatibility not tested locally.
-- `OWNER` placeholder in URLs: run `scripts/set-owner.sh <github-login>` before publishing.
+- Owner set to `quptey` in all URLs (from the founder's GitHub account).
+- Landing page published as a private claude.ai artifact (preview); not deployed to a public domain.
 - No real users, no interviews, no payment evidence yet.
