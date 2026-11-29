@@ -1,4 +1,4 @@
-// Runs every `trustdiff …` command that appears in a ```bash block of the README and docs/
+// Runs every `rovliq …` command that appears in a ```bash block of the README and docs/
 // against a real temporary repository, and fails if any of them is a usage error (exit 2).
 // Commands that need placeholders (<ref>, $VARS, path/to, other tags) are listed as skipped.
 import { execFileSync, spawnSync } from "node:child_process";
@@ -15,13 +15,13 @@ for (const f of files) {
   for (const m of text.matchAll(/```bash\n([\s\S]*?)```/g)) {
     for (const raw of m[1].split("\n")) {
       const line = raw.replace(/\s+#.*$/, "").trim();
-      const m2 = /^(?:npx --yes github:quptey\/trustdiff(?:#\S+)?|trustdiff|node dist\/cli\.js)\s*(.*)$/.exec(line);
+      const m2 = /^(?:npx --yes github:quptey\/rovliq(?:#\S+)?|rovliq|node dist\/cli\.js)\s*(.*)$/.exec(line);
       if (m2) commands.push({ file: f, line, args: m2[1] });
     }
   }
 }
 
-const dir = mkdtempSync(join(tmpdir(), "trustdiff-docs-"));
+const dir = mkdtempSync(join(tmpdir(), "rovliq-docs-"));
 const g = (...a) => execFileSync("git", a, { cwd: dir, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] });
 const put = (p, c) => {
   mkdirSync(dirname(join(dir, p)), { recursive: true });

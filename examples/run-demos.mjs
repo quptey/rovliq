@@ -5,7 +5,7 @@
 //   node examples/run-demos.mjs           regenerate examples/demos/*.txt
 //   node examples/run-demos.mjs --check   fail if the recorded output no longer matches
 //
-// Nothing from the scenarios is executed: trustdiff only reads the files.
+// Nothing from the scenarios is executed: rovliq only reads the files.
 import { execFileSync, spawnSync } from "node:child_process";
 import { mkdtempSync, mkdirSync, writeFileSync, readFileSync, rmSync, existsSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -101,7 +101,7 @@ function write(dir, files) {
 }
 
 export function runDemo(d, extraArgs = []) {
-  const dir = mkdtempSync(join(tmpdir(), "trustdiff-demo-"));
+  const dir = mkdtempSync(join(tmpdir(), "rovliq-demo-"));
   try {
     git(dir, "init", "-q", "-b", "main");
     for (const [k, v] of [["user.email", "demo@example.com"], ["user.name", "demo"], ["commit.gpgsign", "false"], ["core.autocrlf", "false"]]) git(dir, "config", k, v);
@@ -135,7 +135,7 @@ function main() {
     if (r.code !== d.expect.exit) problems.push(`exit ${r.code}, expected ${d.expect.exit}`);
     for (const id of d.expect.rules) if (!rules.includes(id)) problems.push(`missing ${id}`);
     if (!d.expect.rules.length && rules.length) problems.push(`expected no findings, got ${rules.join(", ")}`);
-    const header = `# ${d.title}\n# $ trustdiff diff --base main   (exit code ${r.code})\n\n`;
+    const header = `# ${d.title}\n# $ rovliq diff --base main   (exit code ${r.code})\n\n`;
     const file = join(OUT, `${d.id}.txt`);
     const text = header + r.out;
     if (check) {

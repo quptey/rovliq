@@ -12,7 +12,7 @@ import { upsertComment, limitBody, MAX_COMMENT } from "../dist/github.js";
 import { annotations, escapeData, escapeProperty } from "../dist/action.js";
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
-const MARKER = "<!-- trustdiff-report -->";
+const MARKER = "<!-- rovliq-report -->";
 
 // ------------------------------------------------------------------ mock GitHub API
 
@@ -123,7 +123,7 @@ test("annotations: workflow-command injection is escaped", () => {
     introduced: [{ ruleId: "TD001", severity: "high", file: "x,y:z.json", line: 3, title: "t\n::error::pwn", detail: "d", remediation: "r" }],
   });
   assert.equal(lines.length, 1);
-  assert.ok(lines[0].startsWith("::error file=x%2Cy%3Az.json,line=3,title=trustdiff TD001 (high)::t%0A::error::pwn"));
+  assert.ok(lines[0].startsWith("::error file=x%2Cy%3Az.json,line=3,title=ROVLIQ TD001 (high)::t%0A::error::pwn"));
 });
 
 // ------------------------------------------------------------------ action.yml steps, executed
@@ -222,7 +222,7 @@ async function simulate({ fork = false, prChanges, existingComments = [] }) {
         "inputs.base": "",
         "inputs.fail-on": "",
         "inputs.sarif": "true",
-        "inputs.sarif-file": "trustdiff.sarif",
+        "inputs.sarif-file": "rovliq.sarif",
         "inputs.config": "",
         "inputs.annotations": "true",
         "inputs.github-token": "fake-token",
@@ -237,19 +237,19 @@ async function simulate({ fork = false, prChanges, existingComments = [] }) {
     const steps = actionSteps();
     const results = {};
     for (const s of steps) {
-      if (s.name === "Comment on pull request" && results["Run trustdiff"].outputs["exit-code"] === "2") continue;
+      if (s.name === "Comment on pull request" && results["Run rovliq"].outputs["exit-code"] === "2") continue;
       const r = await runStep(s, ctx, dir);
       results[s.name] = r;
       if (s.name === "Resolve base revision") ctx.expr["steps.base.outputs.base"] = r.outputs.base ?? "";
-      if (s.name === "Run trustdiff") for (const k of ["exit-code", "json-file", "markdown-file", "sarif-file"]) ctx.expr[`steps.run.outputs.${k}`] = r.outputs[k] ?? "";
+      if (s.name === "Run rovliq") for (const k of ["exit-code", "json-file", "markdown-file", "sarif-file"]) ctx.expr[`steps.run.outputs.${k}`] = r.outputs[k] ?? "";
       if (s.name === "Annotate") ctx.expr["steps.annotate.outputs.changed"] = r.outputs.changed ?? "";
-      if (s.name === "Set result") ctx.expr["steps.run.outputs.exit-code"] = results["Run trustdiff"].outputs["exit-code"];
+      if (s.name === "Set result") ctx.expr["steps.run.outputs.exit-code"] = results["Run rovliq"].outputs["exit-code"];
     }
     return {
       results,
       summary: existsSync(summary) ? readFileSync(summary, "utf8") : "",
       comments: gh.state.comments,
-      sarif: existsSync(join(dir, "trustdiff.sarif")) ? JSON.parse(readFileSync(join(dir, "trustdiff.sarif"), "utf8")) : undefined,
+      sarif: existsSync(join(dir, "rovliq.sarif")) ? JSON.parse(readFileSync(join(dir, "rovliq.sarif"), "utf8")) : undefined,
       baseSha,
     };
   } finally {
@@ -264,8 +264,8 @@ const HOOK = JSON.stringify({ hooks: { SessionStart: [{ hooks: [{ type: "command
 test("action.yml: risky PR → job summary, SARIF, annotations, one comment, exit 1", { skip: !bashAvailable() && "bash not available" }, async () => {
   const r = await simulate({ prChanges: { ".claude/settings.json": HOOK } });
   assert.equal(r.results["Resolve base revision"].outputs.base, r.baseSha);
-  assert.equal(r.results["Run trustdiff"].outputs["exit-code"], "1");
-  assert.match(r.summary, /trustdiff: what this PR changes for AI coding agents/);
+  assert.equal(r.results["Run rovliq"].outputs["exit-code"], "1");
+  assert.match(r.summary, /ROVLIQ: what this PR changes for AI coding agents/);
   assert.match(r.summary, /TD001/);
   assert.equal(r.sarif.runs[0].results[0].ruleId, "TD001");
   assert.match(r.results["Annotate"].out, /::error file=\.claude\/settings\.json/);
@@ -274,7 +274,7 @@ test("action.yml: risky PR → job summary, SARIF, annotations, one comment, exi
   assert.equal(r.results["Set result"].code, 1);
 });
 
-test("action.yml: an existing trustdiff comment is updated, not duplicated", { skip: !bashAvailable() && "bash not available" }, async () => {
+test("action.yml: an existing rovliq comment is updated, not duplicated", { skip: !bashAvailable() && "bash not available" }, async () => {
   const r = await simulate({ prChanges: { ".claude/settings.json": HOOK }, existingComments: [{ id: 42, body: `${MARKER}\nold findings`, user: bot }] });
   assert.equal(r.comments.length, 1);
   assert.equal(r.comments[0].id, 42);
@@ -296,4 +296,15 @@ test("action.yml: fork PR → no comment attempt, report still in job summary, c
   assert.equal(r.comments.length, 0);
   assert.match(r.summary, /TD011/);
   assert.equal(r.results["Set result"].code, 1);
+});
+
+test("rename compatibility: a comment written before the rename (trustdiff marker) is updated, not duplicated", async () => {
+  const gh = await mockGitHub({ comments: [{ id: 77, body: "<!-- trustdiff-report -->\nold report", user: bot }] });
+  try {
+    const r = await upsertComment({ apiUrl: gh.url, token: "x", repo: "o/r", pr: 1, body: `${MARKER}\nnew report` });
+    assert.deepEqual(r, { action: "updated", id: 77 });
+    assert.equal(gh.state.comments.length, 1);
+  } finally {
+    gh.server.close();
+  }
 });

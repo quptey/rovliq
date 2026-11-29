@@ -5,8 +5,8 @@ The full reference — for each of the 24 rules: ID, name, severity, description
 Quick list from the CLI:
 
 ```bash
-trustdiff rules
-trustdiff explain TD009
+rovliq rules
+rovliq explain TD009
 ```
 
 Rule areas:

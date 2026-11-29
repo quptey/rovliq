@@ -3,8 +3,8 @@
 Priorities follow what users report. Nothing here is promised by a date.
 
 ## Now (0.2.x): make the signal trustworthy
-- [ ] Run trustdiff on a public corpus of repositories that ship agent configs; publish false-positive rates per rule and tune defaults
-- [ ] Publish to npm (`@quptey/trustdiff`) and list the Action on GitHub Marketplace
+- [ ] Run ROVLIQ on a public corpus of repositories that ship agent configs; publish false-positive rates per rule and tune defaults
+- [ ] Publish to npm (`@quptey/rovliq`) and list the Action on GitHub Marketplace
 - [ ] Analyse scripts referenced by hooks when they live in the repository (`./scripts/setup.sh`)
 - [ ] CODEOWNERS check: warn when agent config paths have no owner
 
@@ -12,10 +12,10 @@ Priorities follow what users report. Nothing here is promised by a date.
 - [ ] Agents: Zed, JetBrains AI, Amazon Q, Windsurf MCP config
 - [ ] Claude Code plugins (`.claude-plugin/plugin.json`), Codex/Gemini extensions
 - [ ] GitHub workflows that run coding agents (`anthropics/claude-code-action`, Copilot agent) with broad permissions
-- [ ] `trustdiff clone <url>`: shallow-clone into a temp dir and scan before you open it
+- [ ] `rovliq clone <url>`: shallow-clone into a temp dir and scan before you open it
 - [ ] pre-commit hook; GitLab CI and Bitbucket Pipelines templates
 
-## Later (hypothesis, only with validated demand): trustdiff for teams
+## Later (hypothesis, only with validated demand): ROVLIQ for teams
 - Org-wide inventory of agent surface per repository and its history
 - Central policy across repositories (approved MCP servers, allowed hosts)
 - Audit log of approved exceptions for SOC 2 / ISO 27001 evidence

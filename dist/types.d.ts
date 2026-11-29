@@ -1,7 +1,7 @@
 export type Severity = "critical" | "high" | "medium" | "low" | "info";
 export declare const SEVERITY_ORDER: Record<Severity, number>;
 /** Which agent / tool consumes the file a finding came from. */
-export type Agent = "claude-code" | "cursor" | "vscode-copilot" | "gemini-cli" | "codex" | "generic-mcp" | "any-agent" | "trustdiff";
+export type Agent = "claude-code" | "cursor" | "vscode-copilot" | "gemini-cli" | "codex" | "generic-mcp" | "any-agent" | "rovliq";
 export interface Finding {
     /** Stable rule identifier, e.g. TD001. */
     ruleId: string;
@@ -45,7 +45,7 @@ export interface SurfaceFile {
     /** For symlinks: the link target as written in the repository. */
     symlinkTo?: string;
 }
-export type SurfaceKind = "claude-settings" | "gemini-settings" | "mcp-config" | "codex-config" | "vscode-tasks" | "vscode-settings" | "cursor-environment" | "cursor-hooks" | "instructions" | "skill-file" | "trustdiff-config";
+export type SurfaceKind = "claude-settings" | "gemini-settings" | "mcp-config" | "codex-config" | "vscode-tasks" | "vscode-settings" | "cursor-environment" | "cursor-hooks" | "instructions" | "skill-file" | "rovliq-config";
 /** Abstraction over "a working tree" and "a git revision". */
 export interface FileSource {
     readonly label: string;
@@ -98,7 +98,7 @@ export interface Summary {
 }
 export interface ScanResult {
     tool: {
-        name: "trustdiff";
+        name: "rovliq";
         version: string;
     };
     mode: "scan";
@@ -129,7 +129,7 @@ export interface ChangedSurface {
 }
 export interface DiffResult {
     tool: {
-        name: "trustdiff";
+        name: "rovliq";
         version: string;
     };
     mode: "diff";

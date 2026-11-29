@@ -1,11 +1,11 @@
 # CLI reference
 
 ```text
-trustdiff scan [path] [options]             Everything risky in the agent config of a directory
-trustdiff scan --base <ref> [options]       Only what changed since <ref> (same as "diff")
-trustdiff diff [--base <ref>] [options]     Only findings introduced by a change
-trustdiff rules [--format json]             List rules
-trustdiff explain <rule-id>                 Explain one rule
+rovliq scan [path] [options]             Everything risky in the agent config of a directory
+rovliq scan --base <ref> [options]       Only what changed since <ref> (same as "diff")
+rovliq diff [--base <ref>] [options]     Only findings introduced by a change
+rovliq rules [--format json]             List rules
+rovliq explain <rule-id>                 Explain one rule
 ```
 
 ## Modes
@@ -15,8 +15,8 @@ trustdiff explain <rule-id>                 Explain one rule
 Walks the directory (default `.`), finds agent files, reports every finding. Symbolic links are listed but not followed while walking; a link to an agent file inside the directory is analysed through its target, a link pointing outside is reported (TD050). Git-ignored files **are** included (a personal `.claude/settings.local.json` is real exposure for the person running the scan). Works outside git repositories.
 
 ```bash
-trustdiff scan
-trustdiff scan path/to/repo --format json --output report.json
+rovliq scan
+rovliq scan path/to/repo --format json --output report.json
 ```
 
 ### `diff` / `scan --base` — only what a change adds
@@ -24,15 +24,15 @@ trustdiff scan path/to/repo --format json --output report.json
 Compares a base revision with the head (default: the working tree) and reports findings present in head but not in base, plus restrictions removed (TD009) and policy changes (TD040).
 
 ```bash
-trustdiff diff --base main              # branch vs main (merge-base)
-trustdiff scan --base main              # identical
-trustdiff diff --base HEAD              # uncommitted + untracked changes
-trustdiff diff --base v1.2.0 --head v1.3.0
-trustdiff diff --base origin/main --no-merge-base
+rovliq diff --base main              # branch vs main (merge-base)
+rovliq scan --base main              # identical
+rovliq diff --base HEAD              # uncommitted + untracked changes
+rovliq diff --base v1.2.0 --head v1.3.0
+rovliq diff --base origin/main --no-merge-base
 ```
 
 - **Base default:** `origin/$GITHUB_BASE_REF`, `$GITHUB_BASE_REF`, `origin/main`, `main`, `origin/master`, `master` (first that exists).
-- **Merge-base:** by default the comparison starts at `git merge-base <base> <head>`, so commits on main after you branched are not attributed to you. In a shallow clone without a merge-base, trustdiff warns and compares against the base tip.
+- **Merge-base:** by default the comparison starts at `git merge-base <base> <head>`, so commits on main after you branched are not attributed to you. In a shallow clone without a merge-base, ROVLIQ warns and compares against the base tip.
 - **Head = working tree:** tracked and untracked files as git sees them (`git ls-files --cached --others --exclude-standard`), so git-ignored local settings are not counted as part of your change.
 - **Head = revision (`--head`):** read from git objects without checkout.
 - **Renames** with identical content are shown as renamed and introduce nothing. **Deleted** agent files are listed; deleting a settings file that had `deny` rules reports TD009.
@@ -68,7 +68,7 @@ Revisions are validated (`[A-Za-z0-9._/~^@{}:-]`, no leading `-`, no `..`) befor
 ## Output formats
 
 - **text** — summary, changed files, findings with *why it matters*, evidence, previous value, fix, fingerprint, suppressed findings with reasons, policy warnings, and `Result: PASSED/FAILED`.
-- **markdown** — the PR comment / job summary. Starts with `<!-- trustdiff-report -->` (the Action uses it to find and update its own comment). Hostile evidence is escaped so it cannot break the table, inject HTML or @-mention people.
+- **markdown** — the PR comment / job summary. Starts with `<!-- rovliq-report -->` (the Action uses it to find and update its own comment). Hostile evidence is escaped so it cannot break the table, inject HTML or @-mention people.
 - **json** — see [schema/report.schema.json](../schema/report.schema.json). `mode` is `scan` or `diff`.
 - **sarif** — SARIF 2.1.0; see [github-action.md](github-action.md#sarif--code-scanning).
 
@@ -76,11 +76,11 @@ Revisions are validated (`[A-Za-z0-9._/~^@{}:-]`, no leading `-`, no `..`) befor
 
 ```bash
 # CI without the GitHub Action (any CI system)
-trustdiff diff --base "origin/$TARGET_BRANCH" --markdown trustdiff.md --sarif trustdiff.sarif
+rovliq diff --base "origin/$TARGET_BRANCH" --markdown rovliq.md --sarif rovliq.sarif
 
 # Local pre-push check
-trustdiff scan --base main --strict
+rovliq scan --base main --strict
 
 # Explain a finding
-trustdiff explain TD009
+rovliq explain TD009
 ```

@@ -4,7 +4,7 @@ import { parseYaml } from "../dist/yaml.js";
 import { parseConfig, suppressionReason, loadConfigFrom, safePolicyPath } from "../dist/config.js";
 import { scan } from "../dist/engine.js";
 
-const Y = (s) => parseConfig(s, { name: ".trustdiff.yml", now: new Date("2026-11-29T00:00:00Z") });
+const Y = (s) => parseConfig(s, { name: ".rovliq.yml", now: new Date("2026-11-29T00:00:00Z") });
 
 class Mem {
   constructor(files) {
@@ -93,7 +93,7 @@ test("config: validation errors are explicit", () => {
   ]) {
     assert.throws(() => Y(src), re, src);
   }
-  assert.throws(() => parseConfig("{ not json", { name: ".trustdiff.json" }), /not a valid JSON object/);
+  assert.throws(() => parseConfig("{ not json", { name: ".rovliq.json" }), /not a valid JSON object/);
 });
 
 test("config: allowlist reasons, expiry and rule overrides", () => {
@@ -134,12 +134,21 @@ test("config: JSON policy (legacy) still works; files are looked up in order", (
   const legacy = parseConfig(JSON.stringify({ failOn: "critical", ignore: [{ rule: "TD013" }], allowHosts: ["gw.corp.example"] }));
   assert.equal(legacy.failOn, "critical");
   assert.ok(legacy.warnings.some((w) => w.includes("no reason")));
-  const both = loadConfigFrom(new Mem({ ".trustdiff.yml": "failOn: low", ".trustdiff.json": '{"failOn":"critical"}' }));
+  const both = loadConfigFrom(new Mem({ ".rovliq.yml": "failOn: low", ".rovliq.json": '{"failOn":"critical"}' }));
   assert.equal(both.failOn, "low");
   assert.ok(both.warnings.some((w) => w.includes("several policy files")));
   const missing = loadConfigFrom(new Mem({}), "config/trustdiff.yml");
   assert.ok(missing.warnings[0].includes("not found"));
   assert.throws(() => safePolicyPath("../outside.yml"), /relative/);
   assert.throws(() => safePolicyPath("/etc/passwd"), /relative/);
-  assert.equal(safePolicyPath("./ci/.trustdiff.yml"), "ci/.trustdiff.yml");
+  assert.equal(safePolicyPath("./ci/.rovliq.yml"), "ci/.rovliq.yml");
+});
+
+test("rename compatibility: legacy .trustdiff.* policy files are still read; .rovliq.* wins", () => {
+  const legacy = loadConfigFrom(new Mem({ ".trustdiff.yml": "failOn: critical\n" }));
+  assert.equal(legacy.failOn, "critical");
+  assert.equal(legacy.source, ".trustdiff.yml");
+  const both = loadConfigFrom(new Mem({ ".rovliq.yml": "failOn: low\n", ".trustdiff.yml": "failOn: critical\n" }));
+  assert.equal(both.failOn, "low");
+  assert.equal(both.source, ".rovliq.yml");
 });

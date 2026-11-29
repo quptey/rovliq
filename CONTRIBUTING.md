@@ -1,15 +1,15 @@
-# Contributing to trustdiff
+# Contributing to ROVLIQ
 
 Thanks for helping. The most valuable contributions right now:
 
-1. **False positives** — a real-world config that trustdiff flags but shouldn't. Use the *False positive* issue template and include the (redacted) file.
-2. **Missed surfaces** — an agent setting that executes code, changes endpoints, auto-approves actions or removes a restriction, and that trustdiff doesn't report. Link the agent's documentation.
+1. **False positives** — a real-world config that ROVLIQ flags but shouldn't. Use the *False positive* issue template and include the (redacted) file.
+2. **Missed surfaces** — an agent setting that executes code, changes endpoints, auto-approves actions or removes a restriction, and that ROVLIQ doesn't report. Link the agent's documentation.
 3. **New agent formats** — Zed, JetBrains AI, Amazon Q, Windsurf MCP, Claude Code plugins, …
 
 ## Development
 
 ```bash
-git clone https://github.com/quptey/trustdiff && cd trustdiff
+git clone https://github.com/quptey/rovliq && cd rovliq
 npm ci
 npm run check        # lint + typecheck + build + all tests + docs/demos up to date
 node dist/cli.js scan path/to/repo

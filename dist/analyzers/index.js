@@ -9,7 +9,7 @@ export function analyzeFile(file, config) {
             ruleId: "TD050",
             severity: file.skipped.severity,
             title: `Agent config file ${file.skipped.reason.split(";")[0]}`,
-            detail: `${file.path} ${file.skipped.reason}. trustdiff did not check it, but the agent may still load it. Review it manually.`,
+            detail: `${file.path} ${file.skipped.reason}. ROVLIQ did not check it, but the agent may still load it. Review it manually.`,
             evidence: file.symlinkTo !== undefined ? `symlink -> ${file.symlinkTo}` : file.skipped.reason,
             key: "skipped",
         });
@@ -64,7 +64,7 @@ export function analyzeFile(file, config) {
         case "skill-file":
             analyzeSkillFile(ctx);
             break;
-        case "trustdiff-config":
+        case "rovliq-config":
             break;
     }
     return ctx.out;
@@ -78,7 +78,7 @@ function withJson(ctx, fn) {
             ruleId: "TD050",
             severity: "medium",
             title: "Agent config file could not be parsed",
-            detail: "trustdiff could not read this file as JSON/JSONC, so it was not checked. Agents may parse it differently; review it manually.",
+            detail: "ROVLIQ could not read this file as JSON/JSONC, so it was not checked. Agents may parse it differently; review it manually.",
             evidence: ctx.text.slice(0, 80),
             key: "parse",
         });

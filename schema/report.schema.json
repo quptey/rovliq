@@ -1,19 +1,19 @@
 {
   "$schema": "https://json-schema.org/draft/2020-12/schema",
-  "$id": "https://github.com/quptey/trustdiff/blob/main/schema/report.schema.json",
-  "title": "trustdiff JSON report",
-  "description": "Output of `trustdiff scan --format json` (mode: scan) and `trustdiff diff --format json` (mode: diff).",
+  "$id": "https://github.com/quptey/rovliq/blob/main/schema/report.schema.json",
+  "title": "rovliq JSON report",
+  "description": "Output of `rovliq scan --format json` (mode: scan) and `rovliq diff --format json` (mode: diff).",
   "oneOf": [{ "$ref": "#/$defs/scan" }, { "$ref": "#/$defs/diff" }],
   "$defs": {
     "severity": { "enum": ["critical", "high", "medium", "low", "info"] },
-    "agent": { "enum": ["claude-code", "cursor", "vscode-copilot", "gemini-cli", "codex", "generic-mcp", "any-agent", "trustdiff"] },
+    "agent": { "enum": ["claude-code", "cursor", "vscode-copilot", "gemini-cli", "codex", "generic-mcp", "any-agent", "rovliq"] },
     "kind": {
-      "enum": ["claude-settings", "gemini-settings", "mcp-config", "codex-config", "vscode-tasks", "vscode-settings", "cursor-environment", "cursor-hooks", "instructions", "skill-file", "trustdiff-config"]
+      "enum": ["claude-settings", "gemini-settings", "mcp-config", "codex-config", "vscode-tasks", "vscode-settings", "cursor-environment", "cursor-hooks", "instructions", "skill-file", "rovliq-config"]
     },
     "tool": {
       "type": "object",
       "required": ["name", "version"],
-      "properties": { "name": { "const": "trustdiff" }, "version": { "type": "string" } },
+      "properties": { "name": { "const": "rovliq" }, "version": { "type": "string" } },
       "additionalProperties": false
     },
     "summary": {

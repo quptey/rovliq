@@ -9,7 +9,7 @@ const INSTRUCTION_BASENAMES = new Set([
     ".clinerules",
 ]);
 const MATCHERS = [
-    { kind: "trustdiff-config", agent: "trustdiff", test: (p) => p === ".trustdiff.json" || p === ".trustdiff.yml" || p === ".trustdiff.yaml" },
+    { kind: "rovliq-config", agent: "rovliq", test: (p) => /^\.(rovliq|trustdiff)\.(yml|yaml|json)$/.test(p) },
     {
         kind: "claude-settings",
         agent: "claude-code",

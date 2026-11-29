@@ -1,6 +1,6 @@
-# .github/workflows/trustdiff.yml
+# .github/workflows/rovliq.yml
 # Reviews every pull request for changes to what AI coding agents will execute or trust.
-name: trustdiff
+name: rovliq
 
 on:
   pull_request: # use pull_request, not pull_request_target
@@ -11,24 +11,24 @@ permissions:
   security-events: write # SARIF upload to code scanning (optional)
 
 jobs:
-  trustdiff:
+  rovliq:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0 # needed to find the merge-base with the target branch
 
-      - uses: quptey/trustdiff@v0 # or pin a commit SHA of a release
-        id: trustdiff
+      - uses: quptey/rovliq@v0 # or pin a commit SHA of a release
+        id: rovliq
         with:
           fail-on: high # critical | high | medium | low | info | never
           comment: true
           sarif: true
-          # config: .trustdiff.yml   # read from the base branch
+          # config: .rovliq.yml   # read from the base branch
 
       # Optional: findings in the Security tab and inline on the PR diff.
       - uses: github/codeql-action/upload-sarif@915412ff23e8b7659517e607487dbeae018f2934 # v4.39.5
-        if: always() && steps.trustdiff.outputs.sarif-file != ''
+        if: always() && steps.rovliq.outputs.sarif-file != ''
         with:
-          sarif_file: ${{ steps.trustdiff.outputs.sarif-file }}
-          category: trustdiff
+          sarif_file: ${{ steps.rovliq.outputs.sarif-file }}
+          category: rovliq

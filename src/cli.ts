@@ -10,15 +10,16 @@ import { GitRefSource, GitWorkTreeSource, WorkTreeSource, git, isSafeRef } from 
 import type { FileSource, Severity, TrustdiffConfig } from "./types.js";
 import { VERSION } from "./version.js";
 
-const HELP = `trustdiff ${VERSION}
+const HELP = `ROVLIQ ${VERSION} — AI agent security scanner for pull requests
 Shows what a change lets AI coding agents execute or trust.
+(The command is also available as "trustdiff", its former name.)
 
 Usage:
-  trustdiff scan [path] [options]             Everything risky in the agent config of a directory
-  trustdiff scan --base <ref> [options]       Only what changed since <ref> (same as "diff")
-  trustdiff diff [--base <ref>] [options]     Only findings introduced by a change
-  trustdiff rules [--format json]             List rules
-  trustdiff explain <rule-id>                 Explain one rule
+  rovliq scan [path] [options]             Everything risky in the agent config of a directory
+  rovliq scan --base <ref> [options]       Only what changed since <ref> (same as "diff")
+  rovliq diff [--base <ref>] [options]     Only findings introduced by a change
+  rovliq rules [--format json]             List rules
+  rovliq explain <rule-id>                 Explain one rule
 
 Diff options:
   --base <ref>        Base revision. Default: origin/$GITHUB_BASE_REF, then origin/main, main,
@@ -34,7 +35,7 @@ Common options:
   --markdown <file>   Also write a Markdown report (PR comment / job summary)
   --json <file>       Also write the JSON report
   --config <file>     Policy file, relative to the repository root
-                      (default: .trustdiff.yml, .trustdiff.yaml or .trustdiff.json).
+                      (default: .rovliq.yml/.yaml/.json; legacy .trustdiff.* still read).
                       In diff mode it is always read from the BASE revision.
   --fail-on <sev>     critical | high | medium | low | info | never (default: policy, else high)
   --strict            Fail on any finding of severity low or above (same as --fail-on low)
@@ -43,7 +44,7 @@ Common options:
   -v, --version       Show version
 
 Exit codes: 0 = passed, 1 = findings at or above the fail-on threshold, 2 = usage or runtime error.
-trustdiff never executes, installs or downloads anything it analyses, and sends no data anywhere.
+ROVLIQ never executes, installs or downloads anything it analyses, and sends no data anywhere.
 `;
 
 interface Args {
@@ -138,7 +139,7 @@ function rulesList(format: Format): string {
 
 function explain(id: string): string {
   const r = RULES[id.toUpperCase()];
-  if (!r) throw new UsageError(`unknown rule ${id}; run "trustdiff rules"`);
+  if (!r) throw new UsageError(`unknown rule ${id}; run "rovliq rules"`);
   return [
     `${r.id}: ${r.name}`,
     `Category: ${r.category}   Default severity: ${r.severity}${r.diffOnly ? "   (diff mode only)" : ""}`,
@@ -146,7 +147,7 @@ function explain(id: string): string {
     r.description,
     "",
     `Fix: ${r.remediation}`,
-    `Docs: https://github.com/quptey/trustdiff/blob/main/docs/rules.md#${r.id.toLowerCase()}`,
+    `Docs: https://github.com/quptey/rovliq/blob/main/docs/rules.md#${r.id.toLowerCase()}`,
   ].join("\n");
 }
 
@@ -155,7 +156,7 @@ export function run(argv: string[]): number {
   try {
     args = parseArgs(argv);
   } catch (e) {
-    process.stderr.write(`trustdiff: ${(e as Error).message}\n\nRun "trustdiff --help" for usage.\n`);
+    process.stderr.write(`rovliq: ${(e as Error).message}\n\nRun "rovliq --help" for usage.\n`);
     return 2;
   }
   if (args.flags.has("--version") || args.flags.has("-v")) {
@@ -174,7 +175,7 @@ export function run(argv: string[]): number {
       return 0;
     }
     if (args.cmd === "explain") {
-      if (!args.positional[0]) throw new UsageError("explain needs a rule id, e.g. trustdiff explain TD001");
+      if (!args.positional[0]) throw new UsageError("explain needs a rule id, e.g. rovliq explain TD001");
       write(explain(args.positional[0]), undefined);
       return 0;
     }
@@ -217,7 +218,7 @@ export function run(argv: string[]): number {
           }
         } catch {
           process.stderr.write(
-            `trustdiff: warning: no merge-base between ${baseRef} and ${headRef ?? "HEAD"} (shallow clone? use fetch-depth: 0); comparing against ${baseRef} directly.\n`,
+            `rovliq: warning: no merge-base between ${baseRef} and ${headRef ?? "HEAD"} (shallow clone? use fetch-depth: 0); comparing against ${baseRef} directly.\n`,
           );
         }
       }
@@ -238,15 +239,15 @@ export function run(argv: string[]): number {
     throw new UsageError(`unknown command "${args.cmd}"`);
   } catch (e) {
     if (e instanceof UsageError) {
-      process.stderr.write(`trustdiff: ${e.message}\n\nRun "trustdiff --help" for usage.\n`);
+      process.stderr.write(`rovliq: ${e.message}\n\nRun "rovliq --help" for usage.\n`);
       return 2;
     }
     if (e instanceof ConfigError) {
-      process.stderr.write(`trustdiff: invalid policy: ${e.message}\n`);
+      process.stderr.write(`rovliq: invalid policy: ${e.message}\n`);
       return 2;
     }
     const err = e as Error & { stderr?: string };
-    process.stderr.write(`trustdiff: error: ${err.stderr?.toString().trim() || err.message}\n`);
+    process.stderr.write(`rovliq: error: ${err.stderr?.toString().trim() || err.message}\n`);
     return 2;
   }
 }

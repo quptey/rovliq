@@ -4,6 +4,24 @@ All notable changes to this project are documented here. The format follows [Kee
 
 ## [Unreleased]
 
+## [0.2.1] - 2026-11-30
+
+Rename release. Detection logic, rules (TD001–TD050), severities and Action behaviour are unchanged.
+
+### Changed
+- **trustdiff is now ROVLIQ.** Repository `quptey/rovliq` (the old URL redirects), CLI `rovliq`, planned npm package `@quptey/rovliq`, Action `uses: quptey/rovliq@v0`.
+- Reports, PR comment heading, annotations and SARIF tool name say ROVLIQ; JSON `tool.name` is `rovliq`, the policy surface kind is `rovliq-config`.
+- New PR comment marker `<!-- rovliq-report -->`.
+- README restructured around the problems it solves (Claude Code hooks, MCP server security, agent permission escalation, prompt injection).
+- Docs separate local-CLI and GitHub-Action network behaviour (docs/privacy.md).
+- `action.yml` requires Node.js ≥ 20, matching package.json (it checked for 18).
+
+### Compatibility
+- The `trustdiff` command is still installed as an alias of `rovliq`.
+- `.trustdiff.yml` / `.yaml` / `.json` policies are still read (`.rovliq.*` takes precedence).
+- PR comments written as `<!-- trustdiff-report -->` are updated in place, not duplicated.
+- SARIF `partialFingerprints` key (`trustdiff/v1`) and fingerprints are unchanged, so code-scanning alerts keep matching.
+
 ## [0.2.0] - 2026-11-30
 
 First public release. 0.1.0 was never published.

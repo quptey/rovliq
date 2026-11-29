@@ -46,10 +46,10 @@
 ## Message 2 — to an author of an adjacent open-source project
 
 **EN**
-> Hi {name}, I've been using/reading {project}; your work on {specific thing} helped me understand {surface}. I built trustdiff, which focuses on a narrower moment: reviewing what a PR changes in agent config (diff-only, policy from the base branch). I think our tools are complementary: you {scan content / install skills}, I flag execution-surface changes in PRs. Would you be open to aligning on SARIF rule metadata, or linking to each other for the other use case? Happy to send a PR to your docs if that's welcome.
+> Hi {name}, I've been using/reading {project}; your work on {specific thing} helped me understand {surface}. I built ROVLIQ, which focuses on a narrower moment: reviewing what a PR changes in agent config (diff-only, policy from the base branch). I think our tools are complementary: you {scan content / install skills}, I flag execution-surface changes in PRs. Would you be open to aligning on SARIF rule metadata, or linking to each other for the other use case? Happy to send a PR to your docs if that's welcome.
 
 **RU**
-> Привет, {name}! Я пользуюсь/изучаю {project}, и ваша работа над {конкретная вещь} помогла мне разобраться в {поверхность}. Я сделал trustdiff, который сосредоточен на более узком моменте: ревью того, что PR меняет в конфигурации агентов (только diff, политика берётся из базовой ветки). Мне кажется, наши инструменты дополняют друг друга: вы {сканируете содержимое / устанавливаете skills}, а я отмечаю изменения поверхности выполнения в PR. Готовы ли вы согласовать метаданные правил в SARIF или сослаться друг на друга для соседних сценариев? С радостью пришлю PR в вашу документацию, если это уместно.
+> Привет, {name}! Я пользуюсь/изучаю {project}, и ваша работа над {конкретная вещь} помогла мне разобраться в {поверхность}. Я сделал ROVLIQ, который сосредоточен на более узком моменте: ревью того, что PR меняет в конфигурации агентов (только diff, политика берётся из базовой ветки). Мне кажется, наши инструменты дополняют друг друга: вы {сканируете содержимое / устанавливаете skills}, а я отмечаю изменения поверхности выполнения в PR. Готовы ли вы согласовать метаданные правил в SARIF или сослаться друг на друга для соседних сценариев? С радостью пришлю PR в вашу документацию, если это уместно.
 
 ## Message 3 — to a CTO / tech lead
 
@@ -71,7 +71,7 @@
 
 ## The first 30 personal contacts — selection sheet
 
-No names are invented here. The founder fills the "who" column from the public sources in each row (GitHub code search needs a signed-in account), checks that the person is reachable publicly and that contacting them is appropriate, runs trustdiff on their public repo **locally** first, and sends at most one personal message (templates above). Track replies; never follow up more than once.
+No names are invented here. The founder fills the "who" column from the public sources in each row (GitHub code search needs a signed-in account), checks that the person is reachable publicly and that contacting them is appropriate, runs ROVLIQ on their public repo **locally** first, and sends at most one personal message (templates above). Track replies; never follow up more than once.
 
 | # | Segment | Source / query | Selection criterion | Who (fill in) | Status |
 |---|---|---|---|---|---|

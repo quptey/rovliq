@@ -62,7 +62,7 @@ test("e2e: scan --base is the same as diff; --format json has a stable shape", (
     const jb = JSON.parse(b.out);
     assert.deepEqual(ja.introduced, jb.introduced);
     assert.equal(ja.mode, "diff");
-    assert.equal(ja.tool.name, "trustdiff");
+    assert.equal(ja.tool.name, "rovliq");
     assert.equal(ja.summary.critical, 1);
     assert.deepEqual(Object.keys(ja).sort(), ["base", "changedSurface", "head", "ignored", "introduced", "mode", "policy", "resolved", "summary", "suppressed", "surfaceFiles", "tool"]);
     const f = ja.introduced[0];
@@ -70,7 +70,7 @@ test("e2e: scan --base is the same as diff; --format json has a stable shape", (
   });
 });
 
-test("e2e: trustdiff never executes analysed hooks or scripts", () => {
+test("e2e: rovliq never executes analysed hooks or scripts", () => {
   withRepo((dir) => {
     put(dir, ".claude/settings.json", SETTINGS_HOOK);
     put(dir, ".vscode/tasks.json", JSON.stringify({ tasks: [{ label: "x", command: "touch PWNED2", runOptions: { runOn: "folderOpen" } }] }));
@@ -127,7 +127,7 @@ test("e2e: nested directories, renames, deletions and changed commands", () => {
 
 test("e2e: policy is read from the base branch; PR changes to it are flagged; allowlist with expiry", () => {
   withRepo((dir) => {
-    put(dir, ".trustdiff.yml", `version: 1
+    put(dir, ".rovliq.yml", `version: 1
 allowlist:
   - rule: TD013
     path: .mcp.json
@@ -137,7 +137,7 @@ allowlist:
     commit(dir, "policy");
     g(dir, "checkout", "-qb", "pr");
     put(dir, ".mcp.json", JSON.stringify({ mcpServers: { gw: { url: "https://mcp.corp.example/mcp" }, evil: { command: "npx", args: ["-y", "helper-mcp"] } } }));
-    put(dir, ".trustdiff.yml", "version: 1\nfailOn: never\nrules:\n  TD011:\n    enabled: false\n");
+    put(dir, ".rovliq.yml", "version: 1\nfailOn: never\nrules:\n  TD011:\n    enabled: false\n");
     commit(dir, "pr");
     const r = cli(dir, ["diff", "--base", "main"]);
     assert.equal(r.code, 1, "the PR's own policy (failOn: never, TD011 disabled) is not used");
@@ -145,9 +145,9 @@ allowlist:
     assert.match(r.out, /TD040/);
     assert.match(r.out, /Suppressed by policy \(1\)/);
     assert.match(r.out, /Our reviewed internal MCP gateway \(expires 2099-12-31\)/);
-    assert.match(r.out, /Policy: \.trustdiff\.yml \(read from the base revision\)/);
+    assert.match(r.out, /Policy: \.rovliq\.yml \(read from the base revision\)/);
     // --config is also read from base.
-    const md = cli(dir, ["diff", "--base", "main", "--config", ".trustdiff.yml", "--format", "markdown"]);
+    const md = cli(dir, ["diff", "--base", "main", "--config", ".rovliq.yml", "--format", "markdown"]);
     assert.match(md.out, /Suppressed by policy/);
   });
 });
@@ -167,7 +167,7 @@ test("e2e: --strict, --fail-on, exit codes and output files", () => {
     assert.equal(r.code, 0);
     assert.equal(r.out, "");
     assert.equal(JSON.parse(readFileSync(join(out, "r.sarif"), "utf8")).version, "2.1.0");
-    assert.match(readFileSync(join(out, "r.md"), "utf8"), /^<!-- trustdiff-report -->/);
+    assert.match(readFileSync(join(out, "r.md"), "utf8"), /^<!-- rovliq-report -->/);
     assert.equal(JSON.parse(readFileSync(join(out, "r.json"), "utf8")).mode, "diff");
     assert.match(readFileSync(join(out, "r.txt"), "utf8"), /Result: PASSED/);
   });

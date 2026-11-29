@@ -17,7 +17,7 @@ export type Agent =
   | "codex"
   | "generic-mcp"
   | "any-agent"
-  | "trustdiff";
+  | "rovliq";
 
 export interface Finding {
   /** Stable rule identifier, e.g. TD001. */
@@ -72,7 +72,7 @@ export type SurfaceKind =
   | "cursor-hooks"
   | "instructions"
   | "skill-file"
-  | "trustdiff-config";
+  | "rovliq-config";
 
 /** Abstraction over "a working tree" and "a git revision". */
 export interface FileSource {
@@ -132,7 +132,7 @@ export interface Summary {
 }
 
 export interface ScanResult {
-  tool: { name: "trustdiff"; version: string };
+  tool: { name: "rovliq"; version: string };
   mode: "scan";
   source: string;
   surface: { path: string; kind: SurfaceKind; agent: Agent }[];
@@ -155,7 +155,7 @@ export interface ChangedSurface {
 }
 
 export interface DiffResult {
-  tool: { name: "trustdiff"; version: string };
+  tool: { name: "rovliq"; version: string };
   mode: "diff";
   base: string;
   head: string;

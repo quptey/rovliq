@@ -5,8 +5,8 @@ import { loadConfigFrom, suppressionReason } from "./config.js";
 import { collectSurface } from "./surface.js";
 import { SEVERITY_ORDER } from "./types.js";
 import { VERSION } from "./version.js";
-const TOOL = { name: "trustdiff", version: VERSION };
-/** Loads the policy from the source's root (.trustdiff.yml, .trustdiff.yaml or .trustdiff.json). */
+const TOOL = { name: "rovliq", version: VERSION };
+/** Loads the policy from the source's root (.rovliq.yml/.yaml/.json, or the legacy .trustdiff.* names). */
 export function loadConfig(source, explicitPath) {
     return loadConfigFrom(source, explicitPath);
 }
@@ -69,7 +69,7 @@ export function scan(source, config = loadConfig(source)) {
         policy: { source: config.source ?? "built-in defaults", warnings: [...config.warnings] },
     };
 }
-const POLICY_KIND = "trustdiff-config";
+const POLICY_KIND = "rovliq-config";
 /**
  * Compare two trees and report only what `head` adds to the agent execution surface.
  *
@@ -131,15 +131,15 @@ export function diff(base, head, config = loadConfig(base)) {
     // A custom policy path (--config) is not part of the surface; check it explicitly.
     const src = config.source;
     if (src && !changed.some((c) => c.path === src) && src !== "built-in defaults" && base.read(src) !== head.read(src)) {
-        changed.push({ path: src, kind: POLICY_KIND, agent: "trustdiff", change: head.read(src) === undefined ? "deleted" : "modified" });
+        changed.push({ path: src, kind: POLICY_KIND, agent: "rovliq", change: head.read(src) === undefined ? "deleted" : "modified" });
     }
     for (const policyChange of changed.filter((c) => c.kind === POLICY_KIND)) {
-        const ctx = { file: policyChange.path, agent: "trustdiff", text: headMap.get(policyChange.path)?.content ?? "", config, out: [] };
+        const ctx = { file: policyChange.path, agent: "rovliq", text: headMap.get(policyChange.path)?.content ?? "", config, out: [] };
         emit(ctx, {
             ruleId: "TD040",
             severity: "high",
-            title: `trustdiff policy file ${policyChange.change}`,
-            detail: "Changes to the trustdiff policy (allowlist, rules, allowHosts, failOn) take effect only after merge and must be reviewed by a code owner. This change was evaluated with the base-branch policy.",
+            title: `ROVLIQ policy file ${policyChange.change}`,
+            detail: "Changes to the ROVLIQ policy (allowlist, rules, allowHosts, failOn) take effect only after merge and must be reviewed by a code owner. This change was evaluated with the base-branch policy.",
             evidence: policyChange.change,
             key: "policy",
         });

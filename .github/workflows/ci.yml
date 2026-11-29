@@ -63,10 +63,10 @@ jobs:
           npm pack
           mkdir -p "$RUNNER_TEMP/consumer" && cd "$RUNNER_TEMP/consumer"
           npm init -y >/dev/null
-          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/quptey-trustdiff-*.tgz
-          npx trustdiff --version
-          npx trustdiff rules | grep -q TD001
-          npx trustdiff scan "$GITHUB_WORKSPACE" --fail-on never
+          npm install --no-audit --no-fund "$GITHUB_WORKSPACE"/quptey-rovliq-*.tgz
+          npx rovliq --version
+          npx rovliq rules | grep -q TD001
+          npx rovliq scan "$GITHUB_WORKSPACE" --fail-on never
 
   action:
     # The composite action, run from this checkout, the way users run it.
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           fetch-depth: 0
-      - name: trustdiff (this repository)
+      - name: rovliq (this repository)
         id: td
         uses: ./
         with:
@@ -89,7 +89,7 @@ jobs:
           JSON: ${{ steps.td.outputs.json-file }}
         run: |
           test "$CODE" = "0"
-          node -e 'const r=JSON.parse(require("fs").readFileSync(process.env.JSON,"utf8")); if(!r.tool||r.tool.name!=="trustdiff") process.exit(1)'
+          node -e 'const r=JSON.parse(require("fs").readFileSync(process.env.JSON,"utf8")); if(!r.tool||r.tool.name!=="rovliq") process.exit(1)'
       - name: Build a repository with a risky change
         run: |
           d="$GITHUB_WORKSPACE/.td-fixture"

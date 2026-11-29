@@ -1,12 +1,12 @@
 # Launch content (drafts — nothing has been posted)
 
-Rules: post only after the repository is public, CI is green and the v0.2.0 release exists. One post per community, answer every comment, never ask for stars, no sock puppets, follow each community's self-promotion rules. Every claim below is backed by the repository (README, TEST_REPORT.md, examples/demos/). Never write `npx trustdiff` — that npm name belongs to another project.
+Rules: post only after the repository is public, CI is green and the v0.2.0 release exists. One post per community, answer every comment, never ask for stars, no sock puppets, follow each community's self-promotion rules. Every claim below is backed by the repository (README, TEST_REPORT.md, examples/demos/). Never write `npx rovliq` — that npm name belongs to another project.
 
 ---
 
 ## 1. Show HN
 
-**Title:** Show HN: trustdiff – what a pull request lets your AI coding agent do
+**Title:** Show HN: ROVLIQ – what a pull request lets your AI coding agent do
 
 **Text:**
 
@@ -14,7 +14,7 @@ Repos now ship config that coding agents act on with your permissions: Claude Co
 
 These files are tiny and look harmless in a diff, so they get rubber-stamped.
 
-trustdiff is a CLI + GitHub Action that compares a PR with its base and reports only what changed in what agents can execute or trust: new hooks, endpoint overrides, auto-approved or unpinned MCP servers, broader allow rules, **deny rules that were removed**, hidden Unicode and injection-style directives in instruction files. One updatable PR comment, job summary, SARIF.
+ROVLIQ is a CLI + GitHub Action that compares a PR with its base and reports only what changed in what agents can execute or trust: new hooks, endpoint overrides, auto-approved or unpinned MCP servers, broader allow rules, **deny rules that were removed**, hidden Unicode and injection-style directives in instruction files. One updatable PR comment, job summary, SARIF.
 
 Design choices I'd like feedback on:
 - Diff-only with fingerprints that ignore formatting and key order, so accepted config doesn't nag on every PR; changed values show the previous value.
@@ -23,7 +23,7 @@ Design choices I'd like feedback on:
 
 It's 0.2, pre-1.0. Five demo scenarios with recorded output are in the repo. Real-world configs that produce false positives are the most useful thing you could send.
 
-https://github.com/quptey/trustdiff
+https://github.com/quptey/rovliq
 
 ---
 
@@ -36,7 +36,7 @@ Targets (check rules first; several only allow tools in weekly threads): r/Claud
 **Body:**
 After the Claude Code CVEs where a repo's `.claude/settings.json` could run a hook or redirect `ANTHROPIC_BASE_URL`, I looked at how teams review these files. Mostly they don't, because they're small JSON blobs in a bigger PR.
 
-trustdiff compares a PR against its base and shows only what changed in what agents can do — across Claude Code, Cursor, Copilot, Codex and Gemini CLI. For example it flags a `deny` rule being deleted, a new SessionStart hook, `npx -y pkg` without a version, or "do not tell the user" in AGENTS.md (but not the same phrase inside a quoted example). Apache-2.0, runs offline, no LLM, no account.
+ROVLIQ compares a PR against its base and shows only what changed in what agents can do — across Claude Code, Cursor, Copilot, Codex and Gemini CLI. For example it flags a `deny` rule being deleted, a new SessionStart hook, `npx -y pkg` without a version, or "do not tell the user" in AGENTS.md (but not the same phrase inside a quoted example). Apache-2.0, runs offline, no LLM, no account.
 
 What I'd like to learn: which findings would you actually block a merge on, and which are noise? Which agent config formats am I missing?
 
@@ -44,9 +44,9 @@ What I'd like to learn: which findings would you actually block a merge on, and 
 
 ## 3. Product Hunt
 
-**Name:** trustdiff
+**Name:** ROVLIQ
 **Tagline:** See what a pull request lets your AI coding agent do
-**Description:** Your Git diff shows what changed; trustdiff shows what your AI agent can now do. A free, open-source CLI and GitHub Action that reviews changes to agent hooks, MCP servers, permissions, endpoint overrides and instruction files for Claude Code, Cursor, Copilot, Codex and Gemini CLI. Only new risks, explained with a fix; policy read from the base branch; nothing executed, nothing uploaded.
+**Description:** Your Git diff shows what changed; ROVLIQ shows what your AI agent can now do. A free, open-source CLI and GitHub Action that reviews changes to agent hooks, MCP servers, permissions, endpoint overrides and instruction files for Claude Code, Cursor, Copilot, Codex and Gemini CLI. Only new risks, explained with a fix; policy read from the base branch; nothing executed, nothing uploaded.
 **First comment:** why we built it (CVEs above), what it deliberately doesn't do (judge MCP server contents; use Snyk Agent Scan / Cisco scanners for that), and the ask: send false positives.
 
 ---
@@ -54,12 +54,12 @@ What I'd like to learn: which findings would you actually block a merge on, and 
 ## 4. X / Bluesky / Mastodon
 
 > Your git diff shows what changed.
-> trustdiff shows what your AI coding agent can now do.
+> ROVLIQ shows what your AI coding agent can now do.
 >
 > New hook on session start? Unpinned `npx -y` MCP server? A deleted deny rule? "Don't tell the user" in AGENTS.md?
 >
 > Free CLI + GitHub Action for Claude Code, Cursor, Copilot, Codex, Gemini CLI. No LLM, no network, no account.
-> github.com/quptey/trustdiff
+> github.com/quptey/rovliq
 
 ---
 
@@ -67,7 +67,7 @@ What I'd like to learn: which findings would you actually block a merge on, and 
 
 Most teams now have AI coding agents that read configuration from the repository: which commands run automatically, which MCP servers start, which API endpoint is used, which instructions the agent trusts. A one-line change to one of those files can change what every developer's agent does — and these files rarely get a careful review.
 
-I've released trustdiff 0.2, an open-source GitHub Action and CLI that reviews pull requests for exactly this: new hooks, new or unpinned MCP servers, wider permissions, removed restrictions, endpoint overrides, hidden or injected instructions. It reports only what the PR changes, explains why it matters and how to fix it, and reads its policy from the base branch so a PR cannot relax its own checks. It runs locally, sends no data anywhere, and needs no account.
+I've released ROVLIQ 0.2, an open-source GitHub Action and CLI that reviews pull requests for exactly this: new hooks, new or unpinned MCP servers, wider permissions, removed restrictions, endpoint overrides, hidden or injected instructions. It reports only what the PR changes, explains why it matters and how to fix it, and reads its policy from the base branch so a PR cannot relax its own checks. It runs locally, sends no data anywhere, and needs no account.
 
 If your team uses Claude Code, Cursor, Copilot, Codex or Gemini CLI, I'd value 20 minutes of feedback on what you'd want such a check to block. Link in the first comment.
 

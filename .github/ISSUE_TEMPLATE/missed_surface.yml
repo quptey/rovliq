@@ -1,5 +1,5 @@
 name: Missed surface / new agent format
-description: An agent setting that runs code, changes endpoints or auto-approves actions, and trustdiff doesn't report it
+description: An agent setting that runs code, changes endpoints or auto-approves actions, and rovliq doesn't report it
 labels: [detection]
 body:
   - type: input

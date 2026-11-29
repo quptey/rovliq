@@ -5,6 +5,6 @@ node_modules/
 !.env.example
 coverage/
 *.sarif
-trustdiff.md
+rovliq.md
 .DS_Store
 *.tgz

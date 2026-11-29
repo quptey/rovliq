@@ -1,9 +1,10 @@
 {
-  "name": "@quptey/trustdiff",
-  "version": "0.2.0",
-  "description": "Shows what a pull request lets AI coding agents execute or trust: hooks, MCP servers, permissions, endpoint overrides and hidden instructions for Claude Code, Cursor, Copilot, Codex and Gemini CLI. Local, deterministic, no execution.",
+  "name": "@quptey/rovliq",
+  "version": "0.2.1",
+  "description": "ROVLIQ: AI agent security scanner for pull requests. Detects risky Claude Code hooks, MCP server configurations, Cursor rules, Copilot/Codex/Gemini CLI permissions, endpoint overrides and prompt injection. CLI + GitHub Action.",
   "type": "module",
   "bin": {
+    "rovliq": "dist/cli.js",
     "trustdiff": "dist/cli.js"
   },
   "main": "dist/index.js",
@@ -37,25 +38,33 @@
     "check:docs": "node scripts/gen-rules-doc.mjs --check && node examples/run-demos.mjs --check && node scripts/check-docs.mjs"
   },
   "keywords": [
-    "ai-agents",
-    "security",
-    "mcp",
+    "ai-agent-security",
+    "ai-coding-agents",
+    "ai-security",
     "claude-code",
+    "claude-code-security",
+    "mcp",
+    "mcp-security",
     "cursor",
-    "copilot",
-    "codex",
-    "supply-chain",
+    "github-copilot",
+    "openai-codex",
+    "gemini-cli",
+    "agent-permissions",
+    "prompt-injection",
+    "devsecops",
     "pull-request",
     "github-action",
-    "sarif"
+    "security-scanner",
+    "sarif",
+    "supply-chain"
   ],
   "license": "Apache-2.0",
   "repository": {
     "type": "git",
-    "url": "git+https://github.com/quptey/trustdiff.git"
+    "url": "git+https://github.com/quptey/rovliq.git"
   },
-  "homepage": "https://github.com/quptey/trustdiff#readme",
-  "bugs": "https://github.com/quptey/trustdiff/issues",
+  "homepage": "https://github.com/quptey/rovliq#readme",
+  "bugs": "https://github.com/quptey/rovliq/issues",
   "devDependencies": {
     "@types/node": "^22.10.0",
     "ajv": "^8.20.0",

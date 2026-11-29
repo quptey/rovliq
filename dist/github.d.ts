@@ -4,7 +4,7 @@ export interface CommentOptions {
     repo: string;
     pr: number;
     body: string;
-    /** Login of the account that owns trustdiff comments (github-actions[bot] for GITHUB_TOKEN). */
+    /** Login of the account that owns ROVLIQ comments (github-actions[bot] for GITHUB_TOKEN). */
     author?: string;
     /** Do not create a new comment when there is nothing to say (an existing one is still updated). */
     skipIfNew?: boolean;

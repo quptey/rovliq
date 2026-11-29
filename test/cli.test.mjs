@@ -85,7 +85,7 @@ test("cli: diff flags a malicious PR, writes SARIF and Markdown, exits 1", () =>
     assert.match(r.out, /main \(merge-base [0-9a-f]{7}\)/);
     const sarif = JSON.parse(readFileSync(join(dir, "out.sarif"), "utf8"));
     assert.equal(sarif.runs[0].results.length, 2);
-    assert.match(readFileSync(join(dir, "out.md"), "utf8"), /trustdiff-report/);
+    assert.match(readFileSync(join(dir, "out.md"), "utf8"), /rovliq-report/);
     assert.equal(cli(dir, "diff", "--base", "main", "--head", "pr", "--fail-on", "never").code, 0);
     assert.equal(cli(dir, "diff", "--base", "main", "--head", "pr", "--fail-on", "critical").code, 1);
     const json = JSON.parse(cli(dir, "diff", "--base", "main", "--head", "pr", "--format", "json").out);
@@ -98,7 +98,7 @@ test("cli: diff flags a malicious PR, writes SARIF and Markdown, exits 1", () =>
 test("cli: policy comes from base branch", () => {
   const dir = repo();
   try {
-    put(dir, ".trustdiff.json", JSON.stringify({ failOn: "critical" }));
+    put(dir, ".rovliq.json", JSON.stringify({ failOn: "critical" }));
     g(dir, "add", ".");
     g(dir, "commit", "-qm", "policy");
     g(dir, "checkout", "-q", "-b", "pr");
@@ -106,7 +106,7 @@ test("cli: policy comes from base branch", () => {
     // high finding, but base policy only fails on critical
     assert.equal(cli(dir, "diff", "--base", "main").code, 0);
     // PR tries to relax policy further: TD040 (high) is reported but base policy still decides
-    put(dir, ".trustdiff.json", JSON.stringify({ failOn: "never", ignore: [{ rule: "TD011" }] }));
+    put(dir, ".rovliq.json", JSON.stringify({ failOn: "never", ignore: [{ rule: "TD011" }] }));
     const r = cli(dir, "diff", "--base", "main");
     assert.match(r.out, /TD040/);
     assert.match(r.out, /TD011/);
@@ -126,7 +126,7 @@ test("cli: scan of a directory", () => {
     assert.doesNotMatch(r.out, /node_modules/);
     const md = cli(dir, "scan", ".", "--format", "markdown", "--fail-on", "never");
     assert.equal(md.code, 0);
-    assert.match(md.out, /trustdiff scan/);
+    assert.match(md.out, /ROVLIQ scan/);
     const empty = mkdtempSync(join(tmpdir(), "trustdiff-empty-"));
     assert.equal(cli(empty, "scan").code, 0);
     rmSync(empty, { recursive: true, force: true });
@@ -138,7 +138,7 @@ test("cli: scan of a directory", () => {
 test("cli: invalid policy file is a clear error", () => {
   const dir = repo();
   try {
-    put(dir, ".trustdiff.json", '{"failOn": 5}');
+    put(dir, ".rovliq.json", '{"failOn": 5}');
     const r = cli(dir, "scan");
     assert.equal(r.code, 2);
     assert.match(r.err, /failOn/);

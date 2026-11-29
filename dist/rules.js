@@ -144,7 +144,7 @@ export const RULES = Object.fromEntries([
         category: "instructions",
         severity: "high",
         description: "Tag characters (ASCII smuggling, critical), bidi controls or zero-width characters make the text a reviewer sees differ from what the model reads.",
-        remediation: "Remove the invisible characters; trustdiff shows their positions as <U+XXXX>.",
+        remediation: "Remove the invisible characters; ROVLIQ shows their positions as <U+XXXX>.",
     }),
     R({
         id: "TD031",
@@ -180,10 +180,10 @@ export const RULES = Object.fromEntries([
     }),
     R({
         id: "TD040",
-        name: "trustdiff policy changed",
+        name: "ROVLIQ policy changed",
         category: "meta",
         severity: "high",
-        description: "The trustdiff policy file changed. Changes take effect only after merge; this run used the base-branch policy.",
+        description: "The ROVLIQ policy file changed. Changes take effect only after merge; this run used the base-branch policy.",
         remediation: "Have a code owner review policy changes; protect the file with CODEOWNERS.",
         diffOnly: true,
     }),
@@ -192,8 +192,8 @@ export const RULES = Object.fromEntries([
         name: "Agent config could not be analysed",
         category: "meta",
         severity: "medium",
-        description: "trustdiff could not check this agent file: it does not parse, is larger than 1 MB, contains binary bytes, or is a symbolic link pointing outside the repository (high). The agent may still load it, so a skipped file is never treated as clean.",
-        remediation: "Fix the syntax, shrink the file, or replace the symlink with a regular file, then re-run trustdiff.",
+        description: "ROVLIQ could not check this agent file: it does not parse, is larger than 1 MB, contains binary bytes, or is a symbolic link pointing outside the repository (high). The agent may still load it, so a skipped file is never treated as clean.",
+        remediation: "Fix the syntax, shrink the file, or replace the symlink with a regular file, then re-run ROVLIQ.",
     }),
 ]);
 /** Backwards-compatible id → name map. */

@@ -1,5 +1,5 @@
 /**
- * Strict reader for the small YAML subset used by .trustdiff.yml:
+ * Strict reader for the small YAML subset used by .rovliq.yml:
  * block mappings, block sequences (including "- key: value" items),
  * flow sequences of scalars ([a, b]), quoted and plain scalars, booleans,
  * integers, null and # comments.

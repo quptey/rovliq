@@ -1,7 +1,7 @@
 # TODO (real remaining work only)
 
 ## Blocked on the founder
-- [ ] Decide the name: keep `trustdiff` or rename before wide launch (NAMING.md)
+- [ ] Decide the name: keep `rovliq` or rename before wide launch (NAMING.md)
 - [ ] npm: create/confirm the npm account `quptey` (2FA), add an `NPM_TOKEN` repository secret if npm publishing from CI is wanted
 - [ ] Repo settings: enable private vulnerability reporting, Discussions; protect `main`; add topics
 
@@ -11,10 +11,10 @@
 - [ ] Tag `v0.2.0` → release workflow creates the Release and moves `v0`; update TEST_REPORT/RELEASE_REPORT with the real results
 
 ## Product (driven by feedback)
-- [ ] Run trustdiff on ≥ 100 public repositories that ship agent config; record false positives per rule; tune defaults
+- [ ] Run ROVLIQ on ≥ 100 public repositories that ship agent config; record false positives per rule; tune defaults
 - [ ] Analyse in-repo scripts referenced by hooks
 - [ ] CODEOWNERS check for agent paths
-- [ ] `trustdiff clone <url>`; GitLab CI template; more agents (Zed, JetBrains AI, Amazon Q, Windsurf MCP)
+- [ ] `rovliq clone <url>`; GitLab CI template; more agents (Zed, JetBrains AI, Amazon Q, Windsurf MCP)
 
 ## Validation (in parallel, by the founder personally)
 - [ ] Fill the 30-contact sheet in docs/outreach.md; 15 interviews with the script in docs/business.md

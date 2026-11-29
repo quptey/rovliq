@@ -2,7 +2,7 @@
  * Minimal GitHub REST client for the Action's single, updatable PR comment.
  * Uses the global fetch (Node >= 18). Only the token passed in is used; it is never logged.
  */
-import { COMMENT_MARKER } from "./report.js";
+import { COMMENT_MARKER, LEGACY_COMMENT_MARKERS } from "./report.js";
 /** GitHub rejects comment bodies over 65,536 characters. */
 export const MAX_COMMENT = 65_000;
 export function limitBody(body) {
@@ -27,7 +27,7 @@ export async function upsertComment(o) {
         accept: "application/vnd.github+json",
         "x-github-api-version": "2022-11-28",
         "content-type": "application/json",
-        "user-agent": "trustdiff-action",
+        "user-agent": "rovliq-action",
     };
     const author = o.author ?? "github-actions[bot]";
     let existing;
@@ -39,7 +39,7 @@ export async function upsertComment(o) {
         const list = (await res.json());
         for (const c of list) {
             // Only our own comments: a contributor cannot plant a fake report for us to edit.
-            if (c.body?.startsWith(COMMENT_MARKER) && c.user?.login === author)
+            if ([COMMENT_MARKER, ...LEGACY_COMMENT_MARKERS].some((m) => c.body?.startsWith(m)) && c.user?.login === author)
                 existing = c;
         }
         url = nextLink(res.headers.get("link"));
@@ -54,7 +54,7 @@ export async function upsertComment(o) {
         return { action: "updated", id: existing.id };
     }
     if (o.skipIfNew)
-        return { action: "skipped", reason: "no agent configuration changes and no previous trustdiff comment" };
+        return { action: "skipped", reason: "no agent configuration changes and no previous ROVLIQ comment" };
     const res = await f(`${base}/repos/${o.repo}/issues/${o.pr}/comments`, { method: "POST", headers, body });
     if (!res.ok)
         return { action: "failed", reason: explain(res.status, "create comment") };

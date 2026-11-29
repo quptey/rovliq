@@ -1,8 +1,8 @@
 import type { Finding, FileSource, Severity, TrustdiffConfig } from "./types.js";
-/** Policy files looked up (in this order) when no explicit path is given. */
+/** Policy files looked up (in this order) when no explicit path is given. `.trustdiff.*` are the pre-rename names, still supported. */
 export declare const CONFIG_FILES: string[];
 /** @deprecated kept for API compatibility; see CONFIG_FILES. */
-export declare const CONFIG_FILE = ".trustdiff.json";
+export declare const CONFIG_FILE = ".rovliq.json";
 export declare function defaultConfig(): TrustdiffConfig;
 export declare const DEFAULT_CONFIG: TrustdiffConfig;
 export declare function isSeverity(v: unknown): v is Severity;
@@ -15,7 +15,7 @@ export interface ParseOptions {
     now?: Date;
 }
 /**
- * Parses a trustdiff policy (YAML or JSON/JSONC). Throws ConfigError with a readable
+ * Parses a ROVLIQ policy (YAML or JSON/JSONC). Throws ConfigError with a readable
  * message on invalid content: a broken policy must fail loudly, never silently disable checks.
  */
 export declare function parseConfig(text: string | undefined, opts?: ParseOptions): TrustdiffConfig;

@@ -1,7 +1,7 @@
 # Safe change: a team adds an allowed test command and reorders settings
-# $ trustdiff diff --base main   (exit code 0)
+# $ rovliq diff --base main   (exit code 0)
 
-trustdiff 0.2.0 — AI agent security report
+ROVLIQ 0.2.1 — AI agent security report
 Comparing main (merge-base <sha>) → working tree
 Policy: built-in defaults (read from the base revision)
 

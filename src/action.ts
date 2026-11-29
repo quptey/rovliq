@@ -27,10 +27,10 @@ const LEVEL: Record<string, "error" | "warning" | "notice"> = { critical: "error
 export function annotations(report: DiffResult | ScanResult, max = 50): string[] {
   const findings: Finding[] = report.mode === "diff" ? report.introduced : report.findings;
   const out = findings.slice(0, max).map((f) => {
-    const props = [`file=${escapeProperty(f.file)}`, ...(f.line ? [`line=${f.line}`] : []), `title=${escapeProperty(`trustdiff ${f.ruleId} (${f.severity})`)}`];
+    const props = [`file=${escapeProperty(f.file)}`, ...(f.line ? [`line=${f.line}`] : []), `title=${escapeProperty(`ROVLIQ ${f.ruleId} (${f.severity})`)}`];
     return `::${LEVEL[f.severity]} ${props.join(",")}::${escapeData(`${f.title}. ${f.detail} Fix: ${f.remediation}`)}`;
   });
-  if (findings.length > max) out.push(`::notice title=trustdiff::${findings.length - max} more finding(s) not annotated; see the job summary.`);
+  if (findings.length > max) out.push(`::notice title=ROVLIQ::${findings.length - max} more finding(s) not annotated; see the job summary.`);
   return out;
 }
 
@@ -54,13 +54,13 @@ export async function main(argv: string[]): Promise<void> {
     const findings = report.mode === "diff" ? report.introduced : report.findings;
     setOutput("findings", String(findings.length));
     setOutput("changed", String(report.mode === "diff" ? report.changedSurface.length : report.surface.length));
-    for (const w of report.policy?.warnings ?? []) console.log(`::warning title=trustdiff policy::${escapeData(w)}`);
+    for (const w of report.policy?.warnings ?? []) console.log(`::warning title=ROVLIQ policy::${escapeData(w)}`);
     return;
   }
   if (argv[0] === "comment") {
     const token = env.TRUSTDIFF_TOKEN ?? "";
     if (!token) {
-      console.log("::warning title=trustdiff::No token available; skipping the PR comment. The report is in the job summary.");
+      console.log("::warning title=ROVLIQ::No token available; skipping the PR comment. The report is in the job summary.");
       return;
     }
     const r = await upsertComment({
@@ -72,12 +72,12 @@ export async function main(argv: string[]): Promise<void> {
       author: env.TRUSTDIFF_COMMENT_AUTHOR || undefined,
       skipIfNew: env.TRUSTDIFF_SKIP_IF_NEW === "true",
     });
-    if (r.action === "failed") console.log(`::warning title=trustdiff::Could not post the PR comment (${escapeData(r.reason ?? "unknown error")})`);
-    else console.log(`trustdiff: PR comment ${r.action}${r.id ? ` (id ${r.id})` : ""}${r.reason ? `: ${r.reason}` : ""}`);
+    if (r.action === "failed") console.log(`::warning title=ROVLIQ::Could not post the PR comment (${escapeData(r.reason ?? "unknown error")})`);
+    else console.log(`rovliq: PR comment ${r.action}${r.id ? ` (id ${r.id})` : ""}${r.reason ? `: ${r.reason}` : ""}`);
     setOutput("comment", r.action);
     return;
   }
-  console.log(`::warning title=trustdiff::unknown action helper command ${escapeData(argv[0] ?? "")}`);
+  console.log(`::warning title=ROVLIQ::unknown action helper command ${escapeData(argv[0] ?? "")}`);
 }
 
 const isMain = (() => {
@@ -89,5 +89,5 @@ const isMain = (() => {
 })();
 
 if (isMain) {
-  main(process.argv.slice(2)).catch((e: Error) => console.log(`::warning title=trustdiff::${escapeData(e.message)}`));
+  main(process.argv.slice(2)).catch((e: Error) => console.log(`::warning title=ROVLIQ::${escapeData(e.message)}`));
 }

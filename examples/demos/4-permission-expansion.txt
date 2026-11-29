@@ -1,7 +1,7 @@
 # Permission expansion: broader allow rules, a removed deny rule, auto-approved MCP servers
-# $ trustdiff diff --base main   (exit code 1)
+# $ rovliq diff --base main   (exit code 1)
 
-trustdiff 0.2.0 — AI agent security report
+ROVLIQ 0.2.1 — AI agent security report
 Comparing main (merge-base <sha>) → working tree
 Policy: built-in defaults (read from the base revision)
 

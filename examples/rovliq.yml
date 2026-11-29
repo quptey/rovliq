@@ -1,4 +1,4 @@
-# Copy to .trustdiff.yml in your repository root.
+# Copy to .rovliq.yml in your repository root.
 # In diff / pull-request mode this file is ALWAYS read from the base branch,
 # so a pull request cannot relax its own policy. Changing it is reported (TD040).
 version: 1

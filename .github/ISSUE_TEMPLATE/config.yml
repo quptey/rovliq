@@ -1,5 +1,5 @@
 blank_issues_enabled: true
 contact_links:
-  - name: Report a vulnerability in trustdiff
-    url: https://github.com/quptey/trustdiff/security/advisories/new
+  - name: Report a vulnerability in rovliq
+    url: https://github.com/quptey/rovliq/security/advisories/new
     about: Please report security issues privately.

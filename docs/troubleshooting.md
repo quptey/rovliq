@@ -7,12 +7,12 @@ Pass `--base <ref>`. In CI make sure the target branch exists locally: `git fetc
 Use `fetch-depth: 0` in `actions/checkout`. The Action also tries to fetch the base commit itself and falls back to a full scan with a warning if it cannot.
 
 **`warning: no merge-base between …`**
-A shallow clone without shared history. trustdiff compares against the base tip instead, which can attribute later base-branch changes to your PR. Fetch more history.
+A shallow clone without shared history. ROVLIQ compares against the base tip instead, which can attribute later base-branch changes to your PR. Fetch more history.
 
 **`not a git repository`**
 `diff` / `scan --base` need git. `scan` without `--base` works anywhere.
 
-**`invalid policy: .trustdiff.yml: …`**
+**`invalid policy: .rovliq.yml: …`**
 The policy is strict on purpose; the message names the key or line. See [configuration.md](configuration.md). In diff mode remember the policy is read from the **base** branch: fixing it in the PR does not help until it is merged.
 
 **The PR comment does not appear**
@@ -25,10 +25,10 @@ The policy is strict on purpose; the message names the key or line. See [configu
 Allowlist it by fingerprint with a reason (and ideally an expiry) in the base-branch policy, and please open a "False positive" issue with the (redacted) config so the rule can be fixed.
 
 **SARIF upload fails or shows nothing**
-Use `if: always()` on the upload step (the trustdiff step fails when it finds something). Code scanning on private repositories needs GitHub Code Security / Advanced Security, and `security-events: write`.
+Use `if: always()` on the upload step (the ROVLIQ step fails when it finds something). Code scanning on private repositories needs GitHub Code Security / Advanced Security, and `security-events: write`.
 
 **Windows: `npm test` symlink test skipped**
 Creating symlinks on Windows needs Developer Mode or admin rights; that one test is skipped there and runs in Linux/macOS CI.
 
 **Exit code 2 in the Action**
-The step log shows the error line starting with `trustdiff:`. Most often a missing base revision or an invalid policy.
+The step log shows the error line starting with `rovliq:`. Most often a missing base revision or an invalid policy.

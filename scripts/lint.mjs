@@ -1,5 +1,5 @@
 // Project lint: security invariants of the codebase plus basic hygiene.
-// trustdiff analyses untrusted repositories, so these are enforced, not suggested.
+// rovliq analyses untrusted repositories, so these are enforced, not suggested.
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 

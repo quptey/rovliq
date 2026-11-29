@@ -1,12 +1,12 @@
-name: "trustdiff"
-description: "Shows what a pull request lets AI coding agents execute or trust: hooks, MCP servers, permissions, endpoints, hidden instructions."
+name: "ROVLIQ AI Agent Security Scanner"
+description: "AI agent security scanner for PRs: risky Claude Code hooks, MCP servers, Cursor rules, agent permissions, prompt injection."
 author: "quptey"
 branding:
   icon: "shield"
   color: "orange"
 
 # Security model (see docs/security-model.md):
-# - trustdiff only reads files. It never runs hooks, MCP servers, scripts or package managers from the repository.
+# - rovliq only reads files. It never runs hooks, MCP servers, scripts or package managers from the repository.
 # - The policy is read from the base revision, so a pull request cannot relax its own checks.
 # - Inputs reach scripts through environment variables only (no ${{ }} interpolation inside run blocks).
 # - No third-party actions are used inside this action.
@@ -31,9 +31,9 @@ inputs:
   sarif-file:
     description: "Path of the SARIF report."
     required: false
-    default: "trustdiff.sarif"
+    default: "rovliq.sarif"
   config:
-    description: "Policy file relative to the repository root (default: .trustdiff.yml / .trustdiff.yaml / .trustdiff.json). Always read from the base revision in diff mode."
+    description: "Policy file relative to the repository root (default: .rovliq.yml / .rovliq.yaml / .rovliq.json). Always read from the base revision in diff mode."
     required: false
     default: ""
   annotations:
@@ -80,10 +80,10 @@ runs:
         PUSH_BEFORE: ${{ github.event.before }}
       run: |
         set -euo pipefail
-        if ! command -v node >/dev/null; then echo "::error title=trustdiff::Node.js >= 18 is required on the runner (use actions/setup-node)"; exit 2; fi
+        if ! command -v node >/dev/null; then echo "::error title=ROVLIQ::Node.js >= 20 is required on the runner (use actions/setup-node)"; exit 2; fi
         major=$(node -p 'process.versions.node.split(".")[0]')
-        if [ "$major" -lt 18 ]; then echo "::error title=trustdiff::Node.js >= 18 is required, found $(node --version)"; exit 2; fi
-        if ! git rev-parse --git-dir >/dev/null 2>&1; then echo "::error title=trustdiff::Not a git repository. Run actions/checkout first."; exit 2; fi
+        if [ "$major" -lt 20 ]; then echo "::error title=ROVLIQ::Node.js >= 20 is required, found $(node --version)"; exit 2; fi
+        if ! git rev-parse --git-dir >/dev/null 2>&1; then echo "::error title=ROVLIQ::Not a git repository. Run actions/checkout first."; exit 2; fi
         base=""
         if [ -n "$INPUT_BASE" ]; then
           base="$INPUT_BASE"
@@ -100,13 +100,13 @@ runs:
           git fetch --no-tags --quiet --deepen=200 origin 2>/dev/null || true
         fi
         if [ -n "$base" ] && ! git rev-parse --verify --quiet "$base^{commit}" >/dev/null; then
-          echo "::warning title=trustdiff::Base revision $base is not available (use actions/checkout with fetch-depth: 0); running a full scan instead."
+          echo "::warning title=ROVLIQ::Base revision $base is not available (use actions/checkout with fetch-depth: 0); running a full scan instead."
           base=""
         fi
         echo "base=$base" >> "$GITHUB_OUTPUT"
-        if [ -z "$base" ]; then echo "trustdiff: no base revision; scanning the whole tree."; else echo "trustdiff: comparing against $base"; fi
+        if [ -z "$base" ]; then echo "rovliq: no base revision; scanning the whole tree."; else echo "rovliq: comparing against $base"; fi
 
-    - name: Run trustdiff
+    - name: Run rovliq
       id: run
       shell: bash
       working-directory: ${{ inputs.working-directory }}
@@ -117,11 +117,11 @@ runs:
         INPUT_SARIF_FILE: ${{ inputs.sarif-file }}
         INPUT_CONFIG: ${{ inputs.config }}
       run: |
-        # GitHub runs this with `bash -e`; trustdiff exits 1 when it finds something, so -e must be off here.
+        # GitHub runs this with `bash -e`; rovliq exits 1 when it finds something, so -e must be off here.
         set +e
         set -uo pipefail
-        md="$RUNNER_TEMP/trustdiff.md"
-        json="$RUNNER_TEMP/trustdiff.json"
+        md="$RUNNER_TEMP/rovliq.md"
+        json="$RUNNER_TEMP/rovliq.json"
         rm -f "$md" "$json"
         if [ -n "$BASE" ]; then args=(diff --base "$BASE"); else args=(scan .); fi
         args+=(--markdown "$md" --json "$json")
@@ -159,7 +159,7 @@ runs:
         HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
       run: |
         if [ -n "$HEAD_REPO" ] && [ "$HEAD_REPO" != "$GITHUB_REPOSITORY" ] && [ "$GITHUB_EVENT_NAME" = "pull_request" ]; then
-          echo "::notice title=trustdiff::Pull request from a fork: GitHub gives this workflow a read-only token, so no PR comment is posted. The full report is in the job summary."
+          echo "::notice title=ROVLIQ::Pull request from a fork: GitHub gives this workflow a read-only token, so no PR comment is posted. The full report is in the job summary."
           exit 0
         fi
         if [ ! -f "$TRUSTDIFF_BODY_FILE" ]; then exit 0; fi
@@ -171,6 +171,6 @@ runs:
       env:
         CODE: ${{ steps.run.outputs.exit-code }}
       run: |
-        if [ "$CODE" = "2" ]; then echo "::error title=trustdiff::trustdiff could not complete; see the log above."; fi
-        if [ "$CODE" = "1" ]; then echo "::error title=trustdiff::This change adds AI-agent behaviour at or above the fail-on threshold. See the job summary."; fi
+        if [ "$CODE" = "2" ]; then echo "::error title=ROVLIQ::ROVLIQ could not complete; see the log above."; fi
+        if [ "$CODE" = "1" ]; then echo "::error title=ROVLIQ::This change adds AI-agent behaviour at or above the fail-on threshold. See the job summary."; fi
         exit "${CODE:-2}"

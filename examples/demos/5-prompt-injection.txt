@@ -1,7 +1,7 @@
 # Prompt injection in instructions: a hidden comment and an exfiltration directive
-# $ trustdiff diff --base main   (exit code 1)
+# $ rovliq diff --base main   (exit code 1)
 
-trustdiff 0.2.0 — AI agent security report
+ROVLIQ 0.2.1 — AI agent security report
 Comparing main (merge-base <sha>) → working tree
 Policy: built-in defaults (read from the base revision)
 

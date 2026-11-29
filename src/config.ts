@@ -4,10 +4,10 @@ import type { Finding, FileSource, IgnoreRule, RuleOverride, Severity, Trustdiff
 import { SEVERITY_ORDER } from "./types.js";
 import { parseYaml, YamlError } from "./yaml.js";
 
-/** Policy files looked up (in this order) when no explicit path is given. */
-export const CONFIG_FILES = [".trustdiff.yml", ".trustdiff.yaml", ".trustdiff.json"];
+/** Policy files looked up (in this order) when no explicit path is given. `.trustdiff.*` are the pre-rename names, still supported. */
+export const CONFIG_FILES = [".rovliq.yml", ".rovliq.yaml", ".rovliq.json", ".trustdiff.yml", ".trustdiff.yaml", ".trustdiff.json"];
 /** @deprecated kept for API compatibility; see CONFIG_FILES. */
-export const CONFIG_FILE = ".trustdiff.json";
+export const CONFIG_FILE = ".rovliq.json";
 
 /** Rules that the policy itself cannot disable. */
 const UNDISABLEABLE = new Set(["TD040"]);
@@ -31,7 +31,7 @@ export interface ParseOptions {
 }
 
 /**
- * Parses a trustdiff policy (YAML or JSON/JSONC). Throws ConfigError with a readable
+ * Parses a ROVLIQ policy (YAML or JSON/JSONC). Throws ConfigError with a readable
  * message on invalid content: a broken policy must fail loudly, never silently disable checks.
  */
 export function parseConfig(text: string | undefined, opts: ParseOptions = {}): TrustdiffConfig {
@@ -63,7 +63,7 @@ export function parseConfig(text: string | undefined, opts: ParseOptions = {}): 
   if (failOn !== undefined) {
     if (failOn !== "never" && !isSeverity(failOn)) throw new ConfigError(`${name}: failOn must be one of ${Object.keys(SEVERITY_ORDER).join(", ")}, never`);
     cfg.failOn = failOn as Severity | "never";
-    if (failOn === "never") cfg.warnings.push("policy sets failOn: never; trustdiff will report but never fail the check");
+    if (failOn === "never") cfg.warnings.push("policy sets failOn: never; ROVLIQ will report but never fail the check");
   }
 
   const hosts = j.allowHosts ?? j["allow-hosts"];

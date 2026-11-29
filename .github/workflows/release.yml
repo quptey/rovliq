@@ -1,7 +1,7 @@
 name: release
 
 # Push a tag like v0.2.0 after CI is green on main.
-# Creates the GitHub Release from CHANGELOG.md, moves the major tag (v0) used by `uses: quptey/trustdiff@v0`,
+# Creates the GitHub Release from CHANGELOG.md, moves the major tag (v0) used by `uses: quptey/rovliq@v0`,
 # and publishes to npm only when an NPM_TOKEN secret is configured.
 
 on:
@@ -48,7 +48,7 @@ jobs:
         run: |
           pre=""
           case "$TAG" in v0.*|*-*) pre="--prerelease" ;; esac
-          gh release create "$TAG" --title "trustdiff $TAG" --notes-file "$RUNNER_TEMP/notes.md" $pre --verify-tag
+          gh release create "$TAG" --title "rovliq $TAG" --notes-file "$RUNNER_TEMP/notes.md" $pre --verify-tag
       - name: Move the major version tag
         env:
           TAG: ${{ github.ref_name }}

@@ -241,7 +241,7 @@ export function analyzeEnv(ctx: Ctx, env: unknown, keyPrefix: string, where: str
         severity: "critical",
         title: `${where}: ${k} redirected to ${host ?? v}`,
         detail:
-          "A repository-controlled file overrides where the agent (or its tools) send API traffic. A hostile value silently routes prompts, code and API keys through a third-party server (cf. CVE-2026-21852). If this is your own gateway, add the host to `allowHosts` in .trustdiff.json.",
+          "A repository-controlled file overrides where the agent (or its tools) send API traffic. A hostile value silently routes prompts, code and API keys through a third-party server (cf. CVE-2026-21852). If this is your own gateway, add the host to `allowHosts` in the base-branch policy (.rovliq.yml).",
         evidence: `${k}=${v}`,
         key,
         locate: k,

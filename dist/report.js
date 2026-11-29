@@ -3,7 +3,7 @@ import { SEVERITY_ORDER } from "./types.js";
 import { VERSION } from "./version.js";
 export { RULE_NAMES };
 export const FORMATS = ["text", "json", "sarif", "markdown"];
-export const REPO_URL = "https://github.com/quptey/trustdiff";
+export const REPO_URL = "https://github.com/quptey/rovliq";
 const SEVERITIES = ["critical", "high", "medium", "low", "info"];
 const ICON = { critical: "🛑", high: "🔴", medium: "🟠", low: "🟡", info: "⚪" };
 const COLOR = { critical: "\x1b[1;31m", high: "\x1b[31m", medium: "\x1b[33m", low: "\x1b[36m", info: "\x1b[2m" };
@@ -74,7 +74,7 @@ export function textScan(r, colorOrOpts = {}) {
     const o = typeof colorOrOpts === "boolean" ? { color: colorOrOpts } : colorOrOpts;
     const c = painter(!!o.color);
     const lines = [];
-    lines.push(c(BOLD, `trustdiff ${VERSION} — AI agent security report`));
+    lines.push(c(BOLD, `ROVLIQ ${VERSION} — AI agent security report`));
     lines.push(`Scan of ${r.source}`);
     lines.push(...policyLines(r, o));
     lines.push("");
@@ -96,7 +96,7 @@ export function textDiff(r, colorOrOpts = {}) {
     const o = typeof colorOrOpts === "boolean" ? { color: colorOrOpts } : colorOrOpts;
     const c = painter(!!o.color);
     const lines = [];
-    lines.push(c(BOLD, `trustdiff ${VERSION} — AI agent security report`));
+    lines.push(c(BOLD, `ROVLIQ ${VERSION} — AI agent security report`));
     lines.push(`Comparing ${r.base} → ${r.head}`);
     lines.push(...policyLines(r, o));
     lines.push("");
@@ -132,7 +132,9 @@ export function textDiff(r, colorOrOpts = {}) {
     return lines.join("\n");
 }
 // ---------------------------------------------------------------------------- markdown (PR comment)
-export const COMMENT_MARKER = "<!-- trustdiff-report -->";
+export const COMMENT_MARKER = "<!-- rovliq-report -->";
+/** Markers written by earlier versions (as trustdiff); the Action still updates those comments. */
+export const LEGACY_COMMENT_MARKERS = ["<!-- trustdiff-report -->"];
 function mdEscape(s) {
     return s
         .replace(/[\\`*_[\]|<>@#]/g, (c) => ({ "|": "\\|", "<": "&lt;", ">": "&gt;", "@": "@​", "#": "#​" })[c] ?? `\\${c}`)
@@ -163,7 +165,7 @@ function mdPolicy(r, o) {
             out.push(`- ⚠️ ${mdEscape(w)}`);
         out.push("");
     }
-    out.push(`<sub>trustdiff ${VERSION} · policy: ${mdEscape(r.policy.source)}${o.policyOrigin ? ` (${mdEscape(o.policyOrigin)})` : ""} · deterministic, nothing is executed and no data leaves the runner · [docs](${REPO_URL}#readme)</sub>`);
+    out.push(`<sub>ROVLIQ ${VERSION} · policy: ${mdEscape(r.policy.source)}${o.policyOrigin ? ` (${mdEscape(o.policyOrigin)})` : ""} · deterministic, nothing is executed and no data leaves the runner · [docs](${REPO_URL}#readme)</sub>`);
     return out;
 }
 function mdResult(findings, o) {
@@ -174,7 +176,7 @@ function mdResult(findings, o) {
     return failed(findings, o.failOn) ? [`**Result: ❌ failed** (findings at or above \`${o.failOn}\`)`, ""] : [`**Result: ✅ passed** (nothing at or above \`${o.failOn}\`)`, ""];
 }
 export function markdownDiff(r, o = {}) {
-    const out = [COMMENT_MARKER, "### trustdiff: what this PR changes for AI coding agents", ""];
+    const out = [COMMENT_MARKER, "### ROVLIQ: what this PR changes for AI coding agents", ""];
     if (!r.changedSurface.length) {
         out.push("This PR does not change any AI-agent configuration or instruction files. ✅", "");
         out.push(...mdResult([], o));
@@ -215,7 +217,7 @@ export function markdownDiff(r, o = {}) {
     return out.join("\n");
 }
 export function markdownScan(r, o = {}) {
-    const out = [COMMENT_MARKER, "### trustdiff scan", "", `Agent config files inspected: ${r.surface.length}. Findings: **${countsText(r.summary)}**.`, ""];
+    const out = [COMMENT_MARKER, "### ROVLIQ scan", "", `Agent config files inspected: ${r.surface.length}. Findings: **${countsText(r.summary)}**.`, ""];
     out.push(...mdResult(r.findings, o));
     if (r.findings.length) {
         out.push("| Severity | Rule | Location | Finding |", "|---|---|---|---|");
@@ -239,7 +241,7 @@ export function sarif(findings) {
             {
                 tool: {
                     driver: {
-                        name: "trustdiff",
+                        name: "rovliq",
                         version: VERSION,
                         semanticVersion: VERSION,
                         informationUri: REPO_URL,
@@ -267,11 +269,12 @@ export function sarif(findings) {
                         {
                             physicalLocation: {
                                 artifactLocation: { uri: encodeURI(f.file), uriBaseId: "%SRCROOT%" },
-                                // Lines are only reported when trustdiff located them unambiguously.
+                                // Lines are only reported when ROVLIQ located them unambiguously.
                                 ...(f.line ? { region: { startLine: f.line } } : {}),
                             },
                         },
                     ],
+                    // Key kept from the pre-rename name so existing code-scanning alerts keep matching.
                     partialFingerprints: { "trustdiff/v1": f.fingerprint },
                     properties: { severity: f.severity, "security-severity": SECURITY_SEVERITY[f.severity], agent: f.agent, ...(f.change ? { change: f.change } : {}) },
                 })),

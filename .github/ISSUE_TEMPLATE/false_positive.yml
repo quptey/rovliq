@@ -1,5 +1,5 @@
 name: False positive / noisy finding
-description: trustdiff flagged something that is fine
+description: rovliq flagged something that is fine
 labels: [false-positive]
 body:
   - type: input

@@ -1,6 +1,6 @@
 # Configuration
 
-trustdiff works without configuration. A policy file lets a team set the threshold, expected hosts, per-rule settings and reviewed exceptions.
+ROVLIQ works without configuration. A policy file lets a team set the threshold, expected hosts, per-rule settings and reviewed exceptions.
 
 ## Where the policy comes from
 
@@ -9,7 +9,7 @@ trustdiff works without configuration. A policy file lets a team set the thresho
 | `scan` | the scanned directory |
 | `diff`, `scan --base`, GitHub Action | **the base revision** — never from the change being reviewed |
 
-Lookup order: `--config <path>` / Action input `config`, else `.trustdiff.yml`, `.trustdiff.yaml`, `.trustdiff.json` at the repository root (first found; a warning lists extras). Any change to the policy file in a PR is reported as **TD040** (high) and only takes effect after merge. Protect it with CODEOWNERS.
+Lookup order: `--config <path>` / Action input `config`, else `.rovliq.yml`, `.rovliq.yaml`, `.rovliq.json` at the repository root (first found; a warning lists extras). Any change to the policy file in a PR is reported as **TD040** (high) and only takes effect after merge. Protect it with CODEOWNERS.
 
 ## Schema (version 1)
 
@@ -32,7 +32,7 @@ allowlist:
     expires: 2027-06-30  # optional, YYYY-MM-DD
 ```
 
-JSON / JSONC with the same keys is accepted (`.trustdiff.json`). The legacy key `ignore` (0.1.0) still works; entries without a reason produce a warning.
+JSON / JSONC with the same keys is accepted (`.rovliq.json`). The legacy key `ignore` (0.1.0) still works; entries without a reason produce a warning.
 
 ## Validation
 
@@ -54,4 +54,4 @@ An entry whose `expires` date is before today (UTC) is not applied and produces 
 
 ## Example
 
-[examples/trustdiff.yml](../examples/trustdiff.yml).
+[examples/rovliq.yml](../examples/rovliq.yml).

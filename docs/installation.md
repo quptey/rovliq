@@ -13,27 +13,27 @@ See [github-action.md](github-action.md). Nothing to install; the Action runs th
 ## Option 2 — run straight from GitHub
 
 ```bash
-npx --yes github:quptey/trustdiff scan
-npx --yes github:quptey/trustdiff scan --base main
+npx --yes github:quptey/rovliq scan
+npx --yes github:quptey/rovliq scan --base main
 ```
 
-npm downloads the repository at the default branch; `dist/` is committed, so no build step runs on your machine. Pin a release for reproducibility: `npx --yes github:quptey/trustdiff#v0.2.0 scan`.
+npm downloads the repository at the default branch; `dist/` is committed, so no build step runs on your machine. Pin a release for reproducibility: `npx --yes github:quptey/rovliq#v0.2.0 scan`.
 
 ## Option 3 — from source
 
 ```bash
-git clone https://github.com/quptey/trustdiff
-cd trustdiff
+git clone https://github.com/quptey/rovliq
+cd rovliq
 npm ci
 npm run build
 node dist/cli.js --help
-# optional: put `trustdiff` on your PATH
+# optional: put `rovliq` on your PATH
 npm link
 ```
 
 ## Option 4 — npm registry
 
-**Not published yet.** The planned package name is `@quptey/trustdiff` (binary: `trustdiff`). The unscoped npm package `trustdiff` is an **unrelated project** by another author; installing it will not give you this tool. See [NAMING.md](../NAMING.md).
+**Not published yet.** The planned package name is `@quptey/rovliq` (binary: `rovliq`). Do not install the unscoped npm package `trustdiff`: it is an **unrelated project** by another author (the reason this project was renamed; see [NAMING.md](../NAMING.md)).
 
 ## Platforms
 
@@ -48,10 +48,10 @@ The symlink end-to-end test is skipped on Windows (creating symlinks needs extra
 ## Verify the install
 
 ```bash
-trustdiff --version
-trustdiff rules
+rovliq --version
+rovliq rules
 ```
 
 ## Uninstall
 
-Nothing is written outside the directories you pass and the report files you request. Remove the clone (or `npm unlink`), and delete `.github/workflows/trustdiff.yml` if you added the Action.
+Nothing is written outside the directories you pass and the report files you request. Remove the clone (or `npm unlink`), and delete `.github/workflows/rovliq.yml` if you added the Action.

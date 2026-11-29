@@ -26,7 +26,7 @@
 | microsoft/apm, Sentry dotagents, Vercel skills, skillfold, truecopy | Install + lockfile for skills/MCP | Low | Package managers, not PR review |
 | Endor Labs Coding Agent Governance, GitHub Enterprise AI Controls | Enterprise workstation/agent governance | Medium for "team" plan | Enterprise sales; not repo-PR-diff focused |
 
-**Honest read:** the *scanning* idea is crowded and free. trustdiff's bet is the *review workflow*: diff-only signal, base-branch policy, one PR comment across all agents. If competitors add a diff mode (cheap for them), the OSS differentiation shrinks to quality and coverage. The paid wedge must therefore be the **team layer**, not the scanner.
+**Honest read:** the *scanning* idea is crowded and free. ROVLIQ's bet is the *review workflow*: diff-only signal, base-branch policy, one PR comment across all agents. If competitors add a diff mode (cheap for them), the OSS differentiation shrinks to quality and coverage. The paid wedge must therefore be the **team layer**, not the scanner.
 
 ## Monetization hypothesis
 
@@ -45,9 +45,9 @@ Rules for pricing:
 
 | Metric | How to measure (privacy-preserving) |
 |---|---|
-| Installs | npm weekly downloads; GitHub "Used by" / code search for `uses: quptey/trustdiff` |
+| Installs | npm weekly downloads; GitHub "Used by" / code search for `uses: quptey/rovliq` |
 | Activation | Repos where the Action ran on ≥1 PR that changed agent surface (visible only via public repos or users who tell us; **no telemetry in the CLI**) |
-| Weekly active repos | Public repos with a trustdiff run in the last 7 days (GitHub code search + Actions badges), plus Team-plan app data |
+| Weekly active repos | Public repos with a ROVLIQ run in the last 7 days (GitHub code search + Actions badges), plus Team-plan app data |
 | Retention | Repos still running the Action 4 weeks after adding it |
 | Repeated runs | Team-plan app: PRs reviewed per repo per week |
 | Signal quality | Share of findings users ignore by fingerprint within 1 day (proxy for false positives) |
@@ -59,7 +59,7 @@ Any future telemetry must be opt-in, documented in README, and limited to counts
 ## Continue / pivot / kill (decide at day 30)
 
 - **Continue** if: ≥20 conversations with tech leads/maintainers, ≥5 repos run the Action for 2+ weeks without being removed, ≥3 teams say yes to a paid pilot (LOI or prepayment).
-- **Pivot** if: people like the scan but not the PR gate → focus on `trustdiff clone` / "safe to open?" for individuals; or only security teams care → enterprise inventory instead of PR review.
+- **Pivot** if: people like the scan but not the PR gate → focus on `rovliq clone` / "safe to open?" for individuals; or only security teams care → enterprise inventory instead of PR review.
 - **Kill** if: <2 teams willing to pay after 25 conversations, or GitHub/Anthropic/Snyk ship equivalent diff review for free in the platform.
 
 ## Paid-feature research (nothing built until demand is shown)
@@ -81,7 +81,7 @@ The free CLI and Action keep every rule. Paid would be multi-repo coordination a
 
 ## Customer interview script (15 questions)
 
-Goal: learn, not pitch. 20–30 minutes. Do not describe trustdiff until question 12.
+Goal: learn, not pitch. 20–30 minutes. Do not describe ROVLIQ until question 12.
 
 1. Which AI coding agents do your developers use (Claude Code, Cursor, Copilot, Codex, Gemini CLI, others)? Sanctioned or not?
 2. Is any agent configuration committed to your repositories? Which files?
@@ -103,8 +103,8 @@ Record answers verbatim; tag each with the segment (maintainer, tech lead, secur
 
 ## Paid pilot offer (template — only to teams that answered 12–14 positively)
 
-> **trustdiff Team pilot — 6 weeks**
-> - We set up the trustdiff Action across up to 20 of your repositories with a policy that accepts your current agent configuration, so only new changes are reported.
+> **ROVLIQ Team pilot — 6 weeks**
+> - We set up the ROVLIQ Action across up to 20 of your repositories with a policy that accepts your current agent configuration, so only new changes are reported.
 > - Weekly 30-minute review of findings and false positives; rules tuned to your setup.
 > - A one-page inventory of agent hooks, MCP servers, endpoints and permissions across those repos at the start and end of the pilot.
 > - You own all configuration; everything runs in your CI; no code or data leaves your GitHub.

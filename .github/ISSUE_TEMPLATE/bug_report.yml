@@ -1,12 +1,12 @@
 name: Bug report
-description: trustdiff crashed, printed something wrong, or the Action failed
+description: rovliq crashed, printed something wrong, or the Action failed
 labels: [bug]
 body:
   - type: input
     id: version
     attributes:
-      label: trustdiff version
-      placeholder: "trustdiff --version"
+      label: rovliq version
+      placeholder: "rovliq --version"
     validations:
       required: true
   - type: input

@@ -2,7 +2,7 @@
  * Minimal GitHub REST client for the Action's single, updatable PR comment.
  * Uses the global fetch (Node >= 18). Only the token passed in is used; it is never logged.
  */
-import { COMMENT_MARKER } from "./report.js";
+import { COMMENT_MARKER, LEGACY_COMMENT_MARKERS } from "./report.js";
 
 export interface CommentOptions {
   apiUrl: string;
@@ -10,7 +10,7 @@ export interface CommentOptions {
   repo: string; // owner/name
   pr: number;
   body: string;
-  /** Login of the account that owns trustdiff comments (github-actions[bot] for GITHUB_TOKEN). */
+  /** Login of the account that owns ROVLIQ comments (github-actions[bot] for GITHUB_TOKEN). */
   author?: string;
   /** Do not create a new comment when there is nothing to say (an existing one is still updated). */
   skipIfNew?: boolean;
@@ -51,7 +51,7 @@ export async function upsertComment(o: CommentOptions): Promise<CommentResult> {
     accept: "application/vnd.github+json",
     "x-github-api-version": "2022-11-28",
     "content-type": "application/json",
-    "user-agent": "trustdiff-action",
+    "user-agent": "rovliq-action",
   };
   const author = o.author ?? "github-actions[bot]";
 
@@ -63,7 +63,7 @@ export async function upsertComment(o: CommentOptions): Promise<CommentResult> {
     const list = (await res.json()) as ApiComment[];
     for (const c of list) {
       // Only our own comments: a contributor cannot plant a fake report for us to edit.
-      if (c.body?.startsWith(COMMENT_MARKER) && c.user?.login === author) existing = c;
+      if ([COMMENT_MARKER, ...LEGACY_COMMENT_MARKERS].some((m) => c.body?.startsWith(m)) && c.user?.login === author) existing = c;
     }
     url = nextLink(res.headers.get("link"));
   }
@@ -75,7 +75,7 @@ export async function upsertComment(o: CommentOptions): Promise<CommentResult> {
     if (!res.ok) return { action: "failed", reason: explain(res.status, "update comment") };
     return { action: "updated", id: existing.id };
   }
-  if (o.skipIfNew) return { action: "skipped", reason: "no agent configuration changes and no previous trustdiff comment" };
+  if (o.skipIfNew) return { action: "skipped", reason: "no agent configuration changes and no previous ROVLIQ comment" };
   const res = await f(`${base}/repos/${o.repo}/issues/${o.pr}/comments`, { method: "POST", headers, body });
   if (!res.ok) return { action: "failed", reason: explain(res.status, "create comment") };
   const created = (await res.json()) as ApiComment;

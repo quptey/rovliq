@@ -1,5 +1,5 @@
 import type { DiffResult, FileSource, Finding, ScanResult, Summary, TrustdiffConfig } from "./types.js";
-/** Loads the policy from the source's root (.trustdiff.yml, .trustdiff.yaml or .trustdiff.json). */
+/** Loads the policy from the source's root (.rovliq.yml/.yaml/.json, or the legacy .trustdiff.* names). */
 export declare function loadConfig(source: FileSource, explicitPath?: string): TrustdiffConfig;
 export declare function sortFindings(f: Finding[]): Finding[];
 export declare function summarize(f: Finding[]): Summary;

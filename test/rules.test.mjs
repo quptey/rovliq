@@ -213,10 +213,10 @@ test("TD009 restriction removed: deny/ask removal, sandbox, deleted file", () =>
 
 test("TD040 policy change is always reported and cannot be allowlisted", () => {
   const pol = "version: 1\nrules:\n  TD001:\n    enabled: false\n";
-  const r = diff(new Mem({}), new Mem({ ".trustdiff.yml": pol }), CFG);
+  const r = diff(new Mem({}), new Mem({ ".rovliq.yml": pol }), CFG);
   assert.ok(r.introduced.some((f) => f.ruleId === "TD040"));
-  assert.throws(() => parseConfig("version: 1\nallowlist:\n  - rule: TD040\n    reason: x\n", { name: ".trustdiff.yml" }), /cannot be allowlisted/);
-  assert.throws(() => parseConfig("version: 1\nrules:\n  TD040:\n    enabled: false\n", { name: ".trustdiff.yml" }), /cannot be disabled/);
+  assert.throws(() => parseConfig("version: 1\nallowlist:\n  - rule: TD040\n    reason: x\n", { name: ".rovliq.yml" }), /cannot be allowlisted/);
+  assert.throws(() => parseConfig("version: 1\nrules:\n  TD040:\n    enabled: false\n", { name: ".rovliq.yml" }), /cannot be disabled/);
 });
 
 // ------------------------------------------------------------------ skipped files are never "clean"
