@@ -1,6 +1,6 @@
 # Release report — v0.2.0
 
-Status on 2026-11-30: **ready locally, not published.**
+Status: **published on GitHub; CI green; release tag pending CI on the final commit.**
 
 | Step | Status |
 |---|---|
@@ -12,11 +12,11 @@ Status on 2026-11-30: **ready locally, not published.**
 | Workflows | `ci.yml`, `release.yml`; third-party actions pinned by commit SHA |
 | README / docs | complete; documented commands verified by `scripts/check-docs.mjs` |
 | npm naming | `trustdiff` taken by another project → `@quptey/trustdiff` planned; not published |
-| Git remote | none configured yet |
-| GitHub authorisation | **missing** — no `gh` CLI, and the built-in browser is not signed in to GitHub |
-| GitHub repository | **does not exist yet** (`https://github.com/quptey/trustdiff` → 404) |
-| CI on GitHub | not run yet |
-| GitHub Release | not created |
+| Git remote | origin = https://github.com/quptey/trustdiff.git |
+| GitHub authorisation | founder signed in; pushes via git credential manager |
+| GitHub repository | **public**: https://github.com/quptey/trustdiff (created empty by the founder, then pushed) |
+| CI on GitHub | first run found 2 bugs (fixed); all 7 jobs green on 855303e |
+| GitHub Release | created by the release workflow when tag v0.2.0 is pushed (see below) |
 | npm package | not published |
 
 ## Exact steps to publish (founder, ~10 minutes)
@@ -46,11 +46,11 @@ git push origin v0.2.0
 
 ## Verification after publishing
 
-- [ ] README renders; links to docs work
-- [ ] `ci` workflow green on all matrix jobs, including the `action` job
+- [x] README renders
+- [x] `ci` workflow green on all matrix jobs, including the `action` job
 - [ ] Release `v0.2.0` exists; tag `v0` points to it
-- [ ] `npx --yes github:quptey/trustdiff --version` prints `0.2.0`
-- [ ] A test PR changing `.claude/settings.json` gets one comment, which is updated (not duplicated) after a second commit; job summary and SARIF present
+- [x] `npx --yes github:quptey/trustdiff --version` prints `0.2.0`
+- [x] A test PR changing `.claude/settings.json` gets one comment, which is updated (not duplicated) after a second commit; job summary and annotations present ([#1](https://github.com/quptey/trustdiff/pull/1), closed)
 - [ ] A PR from a fork gets the job summary and a notice, no failed comment step
 
 Nothing above is marked done until it is observed on GitHub.

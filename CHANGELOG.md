@@ -39,6 +39,7 @@ First public release. 0.1.0 was never published.
 - An exfiltration directive containing a URL with the word "example" was downgraded to documentation.
 - Diff mode read every base blob with a separate git process (≈10× slower on large repositories).
 - `npm run build` failed on Windows (`chmod`).
+- GitHub Action: the Run step stopped on findings under GitHub's `bash -e`, so `exit-code` and the job summary were missing (found on the first real CI run).
 
 ## [0.1.0] - 2026-11-29 (not published)
 

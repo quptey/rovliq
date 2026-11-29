@@ -49,9 +49,34 @@ Actual results, run on 2026-11-30. Environment: **Windows 11 Home, Node.js 24.12
 | action tests | harness deadlock (synchronous child process blocked the in-process mock server) | async step runner (test-only issue) |
 | old suite | TD050 severity expectation | intentional change (parse errors are medium) |
 
+## GitHub CI (real runners, 2026-11-29 UTC)
+
+| Run | Result |
+|---|---|
+| ci #1 on `c815b11` | tests passed on all 5 OS/Node combinations; **2 failures found**: (1) `dist/` entry points committed without the executable bit (Linux check), (2) **Action bug**: GitHub runs `bash` steps with `-e`, so the Run step aborted when trustdiff exited 1 and never wrote `exit-code` / summary. The local harness used plain `bash -c` and missed it. |
+| fix `855303e` | `action.yml` uses `set +e` in the Run step; the harness now uses GitHub's exact flags (`--noprofile --norc -eo pipefail`) and fails 3 tests on the old `action.yml` |
+| ci on `855303e` (push) | **all 7 jobs green**: ubuntu Node 20/22/24, macOS Node 22, Windows Node 22 (each: lint, typecheck, full test suite incl. official SARIF schema), package install smoke test, Action self-test (repository + failing fixture) |
+
+On Linux and macOS the real-filesystem symlink test ran (it is only skipped on Windows).
+
+## The Action on a real pull request
+
+[quptey/trustdiff#1](https://github.com/quptey/trustdiff/pull/1) (test PR, closed without merging):
+
+| Check | Observed |
+|---|---|
+| Comment created by `github-actions[bot]` with the marker | yes — commit 1: TD001 critical (`curl \| sh` SessionStart hook), TD007 high (`Bash(curl:*)`) |
+| Second commit (adds unpinned MCP server) | the **same comment (same id) was updated**, now also showing TD011; comment count stayed 1 |
+| Job summary | rendered on the run page |
+| Annotations | `trustdiff TD001 (critical)`, `TD007 (high)`, `TD011 (high)` shown on the run |
+| Exit code / check | in this CI job `fail-on: never` → "report only"; the fixture step with default threshold failed with exit 1 as expected |
+
+## Install from GitHub
+
+`npx --yes github:quptey/trustdiff --version` → `0.2.0`; `explain TD009` works (Windows, Node 24, empty temp directory).
+
 ## Not tested yet (honest gaps)
 
-- Linux and macOS, Node 20 and 22: configured in CI, not yet run.
-- The Action on a **real** GitHub pull request (comment, summary, SARIF upload, fork PR): simulated locally; the `action` CI job and a real test PR are needed after the repository is published.
-- `npx --yes github:quptey/trustdiff`: needs the public repository.
+- A pull request **from a fork** on GitHub (simulated locally only; needs a second account).
+- SARIF upload to code scanning on GitHub (SARIF validated against the official schema; upload not exercised).
 - npm registry install: not published.
