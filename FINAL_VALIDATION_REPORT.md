@@ -4,13 +4,32 @@ Date: 2026-11-30 (UTC 2026-11-29). Only observed results are recorded.
 
 ## 1. npm publication
 
-**Not published.** `npm whoami` → `ENEEDAUTH` (this machine is not logged in to npm). `npm view @quptey/rovliq` → 404, so 0.2.1 has never been published. An `npm login --auth-type=web` session was started for the founder; the first one ended with an npm-internal "Exit handler never called" error before sign-in, a second one is waiting. It is also unverified whether an npm user or organisation named `quptey` exists (the registry's user endpoint requires auth; a maintainer search for `quptey` returned 0 packages).
+**Published: [`@quptey/rovliq@0.2.1`](https://www.npmjs.com/package/@quptey/rovliq)** — `dist-tags.latest = 0.2.1`.
 
-Ready for publication (verified): `npm ci`, `npm run check` (193 tests: 192 passed, 0 failed, 1 skipped), `npm pack --dry-run` → `@quptey/rovliq@0.2.1`, 44 files, 63.7 kB; tarball installed into an empty directory → `rovliq --version` and `trustdiff --version` print `0.2.1`.
+| Item | Observed |
+|---|---|
+| Account | `npm whoami` → `quptey`; the founder created the npm account `quptey` (owns scope `@quptey`) and enabled 2FA — npm settings show "Enabled for authorization and publishing, 1 security key" |
+| Source | clean worktree of tag **`v0.2.1`** (no changes); version not bumped |
+| Pre-publish checks | `npm ci`; `npm run check` via `prepublishOnly` with the official SARIF schema: lint, typecheck, **193 tests: 192 passed, 0 failed, 1 skipped** (Windows symlink test), rules doc, 5/5 demos, 26 documented commands; `npm pack --dry-run` → 44 files, 63.7 kB; tarball in an empty directory → `rovliq` and `trustdiff` print 0.2.1 |
+| Direct `npm publish --access public` | **rejected 3× with HTTP 403** "Two-factor authentication or granular access token with bypass 2fa enabled is required". Causes found: (1) 2FA was not yet enabled; (2) a login session created before 2FA; (3) npm no longer supports adding authenticator-app (TOTP) 2FA, so with security-key-only 2FA the local npm 11.6.2 could not answer the 2FA challenge |
+| What worked | **staged publishing**: `npx npm@11 stage publish --access public` (npm 11.21.3; staging needs no 2FA) → `+ @quptey/rovliq@0.2.1 (staged with id fe838dd7-450b-4bfe-9964-25ed3662c8ff)`; after npm's automated validation, the version was **approved on npmjs.com → Staged Packages with the founder's security key** |
+| Registry | versions `["0.0.0-stage", "0.2.1"]`; `0.0.0-stage` is the placeholder npm creates automatically for a new package staged before its first release |
+| Integrity | published `dist.shasum` **`c40de1d90ebe10f553e1a4d810bd1fbddbef2552`** = the tested tarball; `bin: { rovliq, trustdiff } → dist/cli.js`; `engines.node: >=20`; `repository: github.com/quptey/rovliq` |
+
+Side finding: in PowerShell on this machine `bash` resolves to `C:\WINDOWS\system32\bash.exe` (WSL), so the `action.yml` simulation test cannot run there; under Git Bash (and in CI) it passes. Publishing was therefore run from Git Bash with all checks enabled.
 
 ## 2. Installing and running the CLI from npm
 
-Not possible until published. Verified alternatives: tarball install (above) and `npx --yes github:quptey/rovliq --version` → `0.2.1` (verified earlier for v0.2.1).
+In an empty temporary directory (Windows, Node 24):
+
+| Command | Result |
+|---|---|
+| `npx --yes --package=@quptey/rovliq@0.2.1 rovliq --version` | `0.2.1` |
+| `npx --yes --package=@quptey/rovliq@0.2.1 trustdiff --version` | `0.2.1` (legacy alias) |
+| `npm install @quptey/rovliq@0.2.1` then `rovliq --help` | `ROVLIQ 0.2.1 — AI agent security scanner for pull requests` |
+| `rovliq rules` / `rovliq explain TD009` | 24 rules / "TD009: Agent safety restriction removed" |
+| `rovliq diff --base main --format json` on a repo with a `curl \| sh` SessionStart hook | `tool.name: rovliq`, `version 0.2.1`, finding `TD001:critical` |
+| `rovliq diff --base main --format sarif` | SARIF `2.1.0`, driver `rovliq`, 1 result |
 
 ## 3. Independent GitHub repository
 
@@ -55,15 +74,17 @@ Code scanning on this public repository needed no extra settings.
 
 ## 9. Unresolved issues
 
-- **npm package not published** (authentication / account, see §1).
+- npm lists a placeholder version `0.0.0-stage`, created automatically by staged publishing for a brand-new package. It is harmless (`latest` is 0.2.1); deprecate it with `npm deprecate @quptey/rovliq@0.0.0-stage "placeholder, use 0.2.1"` if it causes confusion.
+- The release workflow's npm step relies on an `NPM_TOKEN`; npm is removing direct publishing with bypass-2FA tokens (~Jan 2027). Future releases should use npm trusted publishing (GitHub OIDC) or `npm stage publish` + approval.
+- `test/action.test.mjs` cannot run where `bash` is WSL's (PowerShell on this machine); it runs under Git Bash and in CI.
 - For results without a line (e.g. TD009, which describes something *removed*), ROVLIQ omits the SARIF region on purpose; GitHub then displays the alert at line 1 of the file (`.claude/settings.json:1`). Cosmetic, not a data error.
 - Not re-verified in this round: a PR from a real external fork (needs a second GitHub account).
 
 ## 10. Manual steps remaining
 
-1. Complete `npm login` (browser) with an account that owns the `@quptey` scope — the user or organisation must be named `quptey`; create it at npmjs.com if it does not exist; enable 2FA.
-2. Then: `npm publish --access public` from a clean checkout of `v0.2.1` (or add an `NPM_TOKEN` secret and re-run the release workflow), and verify `npm view @quptey/rovliq version` and `npx --yes --package=@quptey/rovliq@0.2.1 rovliq --version`.
-3. Optional: test a PR from a fork with a second GitHub account.
+1. Optional: configure npm **trusted publishing** for `@quptey/rovliq` (npmjs.com → package settings → Trusted Publisher → GitHub Actions, repository `quptey/rovliq`, workflow `release.yml`) so future tags publish from CI without tokens; then drop the `NPM_TOKEN` step.
+2. Optional: test a PR from a fork with a second GitHub account.
+3. Optional: merge this report PR.
 
 ## Repository hygiene
 
@@ -74,8 +95,8 @@ Code scanning on this public repository needed no extra settings.
 
 | Task | Status | Evidence |
 |---|---|---|
-| npm publication | ❌ not done | `npm whoami` → ENEEDAUTH; `npm view @quptey/rovliq` → 404 |
-| npm installation | ⚠️ tarball only | `npm pack` tarball → `rovliq` / `trustdiff` 0.2.1; registry install impossible until published |
+| npm publication | ✅ published | [`@quptey/rovliq@0.2.1`](https://www.npmjs.com/package/@quptey/rovliq), `latest = 0.2.1`, shasum `c40de1d9…` = tested tarball (staged publish, approved with security key) |
+| npm installation | ✅ verified | `npx --yes --package=@quptey/rovliq@0.2.1 rovliq --version` → 0.2.1; `trustdiff` alias → 0.2.1; installed package runs `rules`, `explain`, `diff` (JSON, SARIF) |
 | External GitHub Action | ✅ verified | [rovliq-action-test](https://github.com/quptey/rovliq-action-test), runs 46316193535 / 46316322472 / 46316436308 |
 | PR comment update | ✅ verified | [PR #1](https://github.com/quptey/rovliq-action-test/pull/1), comment 7263470150 updated, count 1 |
 | SARIF upload | ✅ verified | upload-sarif step success in 3 runs |

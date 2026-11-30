@@ -11,13 +11,13 @@ Status: **published on GitHub; CI green; release tag pending CI on the final com
 | Dependencies | 0 runtime; dev: typescript, @types/node, ajv, ajv-draft-04 (`npm audit` runs in CI) |
 | Workflows | `ci.yml`, `release.yml`; third-party actions pinned by commit SHA |
 | README / docs | complete; documented commands verified by `scripts/check-docs.mjs` |
-| npm naming | `trustdiff` taken by another project → `@quptey/trustdiff` planned; not published |
+| npm naming | `trustdiff` taken by another project → renamed; published as `@quptey/rovliq` |
 | Git remote | origin = https://github.com/quptey/trustdiff.git |
 | GitHub authorisation | founder signed in; pushes via git credential manager |
 | GitHub repository | **public**: https://github.com/quptey/trustdiff (created empty by the founder, then pushed) |
 | CI on GitHub | first run found 2 bugs (fixed); all 7 jobs green on 855303e |
 | GitHub Release | created by the release workflow when tag v0.2.0 is pushed (see below) |
-| npm package | not published |
+| npm package | `@quptey/rovliq@0.2.1` published 2026-11-29 via `npm stage publish` + approval (see FINAL_VALIDATION_REPORT.md) |
 
 ## Exact steps to publish (founder, ~10 minutes)
 

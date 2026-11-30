@@ -2,7 +2,7 @@
 
 ## Blocked on the founder
 - [ ] Decide the name: keep `rovliq` or rename before wide launch (NAMING.md)
-- [ ] npm: create/confirm the npm account `quptey` (2FA), add an `NPM_TOKEN` repository secret if npm publishing from CI is wanted
+- [ ] npm releases from CI: bypass-2FA tokens lose direct publishing (npm, ~Jan 2027). Configure npm trusted publishing (GitHub OIDC) for `@quptey/rovliq`, or keep publishing manually with `npm stage publish` + approval
 - [ ] Repo settings: enable private vulnerability reporting, Discussions; protect `main`; add topics
 
 ## After the first push

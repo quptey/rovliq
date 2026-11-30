@@ -33,7 +33,16 @@ npm link
 
 ## Option 4 — npm registry
 
-**Not published yet.** The planned package name is `@quptey/rovliq` (binary: `rovliq`). Do not install the unscoped npm package `trustdiff`: it is an **unrelated project** by another author (the reason this project was renamed; see [NAMING.md](../NAMING.md)).
+Published as [`@quptey/rovliq`](https://www.npmjs.com/package/@quptey/rovliq) (binaries `rovliq` and the legacy alias `trustdiff`):
+
+```bash
+npm install -g @quptey/rovliq
+rovliq --version
+# or without installing
+npx --yes @quptey/rovliq scan --base main
+```
+
+Do not install the unscoped npm package `trustdiff`: it is an **unrelated project** by another author (the reason this project was renamed; see [NAMING.md](../NAMING.md)).
 
 ## Platforms
 

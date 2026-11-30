@@ -10,7 +10,7 @@ The project was renamed from **trustdiff** to **ROVLIQ** in 0.2.1.
 | GitHub repository | `quptey/rovliq` (renamed from `quptey/trustdiff`; history, tags and releases kept) |
 | GitHub Action | `uses: quptey/rovliq@v0` |
 | CLI | `rovliq` (alias `trustdiff` kept for compatibility) |
-| npm package | `@quptey/rovliq` — **not published yet** |
+| npm package | [`@quptey/rovliq`](https://www.npmjs.com/package/@quptey/rovliq) — published (0.2.1) |
 
 ## Availability checks (2026-11-30, public npm registry and GitHub REST API, unauthenticated)
 
