@@ -114,7 +114,7 @@ rovliq rules
 rovliq explain TD011
 ```
 
-Exit codes: `0` passed, `1` findings at or above the threshold (default `high`), `2` usage or runtime error. Full reference: [docs/cli.md](docs/cli.md). The npm package `@quptey/rovliq` is **not published yet** ([docs/installation.md](docs/installation.md)).
+Exit codes: `0` passed, `1` findings at or above the threshold (default `high`), `2` usage or runtime error. Full reference: [docs/cli.md](docs/cli.md). Install from npm: `npm install -g @quptey/rovliq` (or run once with `npx --yes @quptey/rovliq scan`); details in [docs/installation.md](docs/installation.md).
 
 ## GitHub Action installation (AI agent security GitHub Action)
 
